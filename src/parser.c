@@ -8,46 +8,126 @@
 #include <stdlib.h>
 #include <string.h>
 
-void print_node(const ASTNode* root) {
-	printf("AST Node:  %s\n", AST_Node_name(root->type));
-	if(root->type == AST_IDENTIFIER) {
-		print_token(root->data.identifier->identifier);
-		print_node(root->data.identifier->initializer);
-	}
-	if (root->type == AST_LITERAL) {
-		print_token(root->data.literal->literal);
-	}
-	if (root->type == AST_BINARY_OPERATOR) {
-		print_token(root->data.binary->operator);
-		printf("Left ");
-		print_node(root->data.binary->left);
+void print_node(const ASTNode* root, int depth) {
+    if (root == NULL)
+        return;
 
-		printf("Reft ");
-		print_node(root->data.binary->right);
-	}
-	if (root->type == AST_UNARY_OPERATOR) {
-		print_token(root->data.unary->operator);
-		print_node(root->data.unary->operand);
-	}
-	if (root->type == AST_DECLARATION) {
-		print_token(root->data.declaration->identifier);
-		print_token(root->data.declaration->type);
-		if (root->data.declaration->initializer)
-			print_node(root->data.declaration->initializer);
-	}
-	if(root->type == AST_FUNCTION){
-		print_token(root->data.function->id);
-		print_token(root->data.function->type);
-		printf("Parameters: ");
-		for(int i = 0; i <  root->data.function->parameter_count; i++) {
-			print_node(root->data.function->parameters[i]);
-		}
-		printf("Body: ");
-		for(int i = 0; i <  root->data.function->scope->body_count; i++) {
-			print_node(root->data.function->scope->body[i]);
-		}
-	}
+    // Print indentation
+    for (int i = 0; i < depth; i++) {
+        printf("│   ");
+    }
 
+    printf("├── %s\n", AST_Node_name(root->type));
+
+    switch (root->type) {
+
+        case AST_IDENTIFIER:
+            if (root->data.identifier->identifier) {
+                for (int i = 0; i <= depth; i++)
+                    printf("│   ");
+                printf("├── Identifier: ");
+                print_token(root->data.identifier->identifier);
+            }
+
+            if (root->data.identifier->initializer) {
+                for (int i = 0; i <= depth; i++)
+                    printf("│   ");
+                printf("├── Initializer:\n");
+
+                print_node(root->data.identifier->initializer, depth + 2);
+            }
+            break;
+
+        case AST_LITERAL:
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+
+            printf("├── Value: ");
+            print_token(root->data.literal->literal);
+            break;
+
+        case AST_BINARY_OPERATOR:
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+
+            printf("├── Operator: ");
+            print_token(root->data.binary->operator);
+
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+            printf("├── Left:\n");
+
+            print_node(root->data.binary->left, depth + 2);
+
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+            printf("├── Right:\n");
+
+            print_node(root->data.binary->right, depth + 2);
+            break;
+
+        case AST_UNARY_OPERATOR:
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+
+            printf("├── Operator: ");
+            print_token(root->data.unary->operator);
+
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+            printf("├── Operand:\n");
+
+            print_node(root->data.unary->operand, depth + 2);
+            break;
+
+        case AST_DECLARATION:
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+            printf("├── Identifier: ");
+            print_token(root->data.declaration->identifier);
+
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+            printf("├── Type: ");
+            print_token(root->data.declaration->type);
+
+            if (root->data.declaration->initializer) {
+                for (int i = 0; i <= depth; i++)
+                    printf("│   ");
+                printf("├── Initializer:\n");
+
+                print_node(root->data.declaration->initializer, depth + 2);
+            }
+            break;
+
+        case AST_FUNCTION:
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+            printf("├── Identifier: ");
+            print_token(root->data.function->id);
+
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+            printf("├── Return Type: ");
+            print_token(root->data.function->type);
+
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+            printf("├── Parameters:\n");
+
+            for (int i = 0; i < root->data.function->parameter_count; i++) {
+                print_node(root->data.function->parameters[i], depth + 2);
+            }
+
+            for (int i = 0; i <= depth; i++)
+                printf("│   ");
+            printf("└── Body:\n");
+
+            for (int i = 0; i < root->data.function->scope->body_count; i++) {
+                print_node(root->data.function->scope->body[i], depth + 2);
+            }
+            break;
+    }
 }
 
 int get_precedence(TokenType type) {
@@ -433,7 +513,7 @@ ScopeBody* parse_body(Parser* parser) {
 	ASTNode* node = NULL;
 	while (1) {
 		token = parser_peek(parser, 0);
-		if(token) {
+		if(!token) {
 			// throw error;
 			return NULL;
 		}
@@ -523,7 +603,7 @@ ASTNode* parse_module(Parser* parser) {
 		ASTNode* var = parse_declaration(parser);
 
 		if (var) {
-			print_node(var);
+			print_node(var, 0);
 			if (count == size) {
 				size *= 2;
 				module->nodes = realloc(module->nodes, size * sizeof(ASTNode*));
