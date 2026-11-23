@@ -508,6 +508,17 @@ int isUnaryOperator(TokenType type) {
 
 int isBinaryOperator(TokenType type) {
 	if (type == TOKEN_STAR || type == TOKEN_MOD || type == TOKEN_ADD || type == TOKEN_SUB ||
+	    type == TOKEN_SLASH || type == TOKEN_LESS_EQUALS || type == TOKEN_LESS_THAN || 
+		type == TOKEN_MORE_THAN || type == TOKEN_MORE_EQUALS || type == TOKEN_EQUALS || 
+		type == TOKEN_NOT_EQUALS || type == TOKEN_BIT_AND || type == TOKEN_BIT_OR || 
+		type == TOKEN_BIT_LSHIFT || type == TOKEN_BIT_RSHIFT  ) {
+		return 1;
+	}
+	return 0;
+}
+
+int isArithmeticOperator(TokenType type) {
+	if (type == TOKEN_STAR || type == TOKEN_MOD || type == TOKEN_ADD || type == TOKEN_SUB ||
 	    type == TOKEN_SLASH) {
 		return 1;
 	}

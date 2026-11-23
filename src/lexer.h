@@ -117,5 +117,6 @@ int isLiteral(TokenType type);
 int isDataType(TokenType type);
 int isUnaryOperator(TokenType type);
 int isBinaryOperator(TokenType type);
+int isArithmeticOperator(TokenType type);
 
 void print_token(const Token* token);

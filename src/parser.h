@@ -13,11 +13,13 @@ typedef enum {
 	AST_INITIALIZER,
 	AST_BINARY_OPERATOR,
 	AST_EXPRESSION,
-	AST_ERROR
+	AST_ERROR,
+	AST_IFELSELADDER
 } ASTNodeType;
 
 char* AST_Node_name(ASTNodeType type);
 typedef struct ASTNode ASTNode;
+typedef struct IfElseLadder IfElseLadder;
 
 typedef struct {
 	ASTNode** nodes;
@@ -50,7 +52,7 @@ typedef struct {
 } UnaryOperatorNode;
 
 typedef struct {
-	const Token* literal;
+	Token* literal;
 } LiteralNode;
 
 typedef struct {
@@ -64,11 +66,18 @@ typedef struct {
 	const ASTNode* initializer;
 } DeclarationNode;
 
+struct IfElseLadder {
+	ASTNode* condition;
+	ScopeBody* scope;
+	IfElseLadder* next;
+};
+
 typedef struct {
 	char* error_string;
 } ErrorNode;
 
 union Data {
+	IfElseLadder* ifelseladder;
 	ModuleNode* module;
 	FunctionNode* function;
 	BinaryOperatorNode* binary;
@@ -104,6 +113,7 @@ Token** parser_advance_multiple(Parser* parser, int advance);
 
 // these have to use the methods
 
+ASTNode* parse_condition(Parser* parser);
 ScopeBody* parse_body(Parser* parser);
 FunctionNode* parse_function(Parser* parser);
 ASTNode* parse_declaration(Parser* parser);

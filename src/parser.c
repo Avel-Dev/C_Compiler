@@ -127,6 +127,23 @@ void print_node(const ASTNode* root, int depth) {
                 print_node(root->data.function->scope->body[i], depth + 2);
             }
             break;
+		case AST_IFELSELADDER:
+			
+			IfElseLadder* ifblock = root->data.ifelseladder;
+			while(ifblock) {
+				for (int i = 0; i <= depth; i++)
+					printf("│   ");	
+				if(ifblock->condition) {
+					printf("|──Conditions:\n");
+					print_node(ifblock->condition, depth + 2);
+				}else {
+					printf("|──else : ");
+				}
+				for (int i = 0; i < ifblock->scope->body_count; i++) {
+					print_node(ifblock->scope->body[i], depth + 2);
+				}
+				ifblock = ifblock->next;
+			}
     }
 }
 
@@ -182,6 +199,8 @@ char* AST_Node_name(ASTNodeType type) {
 		return "AST_BINARY_OPERATOR";
 	case AST_EXPRESSION:
 		return "AST_EXPRESSION";
+	case AST_IFELSELADDER:
+		return "AST_IFELSELADDER";
 	case AST_ERROR:
 		return "AST_ERROR";
 	}
@@ -207,6 +226,7 @@ char* string_concate(const char* null_terminated, const char* non_null_terminate
 }
 
 ASTNode* parse_primary(Parser* parser) {
+
 	Token* token = parser_peek(parser, 0);
 
 	if (!token) {
@@ -219,7 +239,7 @@ ASTNode* parse_primary(Parser* parser) {
 		node->type = AST_IDENTIFIER;
 		node->data.identifier = malloc(sizeof(IdentifierNode));
 		node->data.identifier->identifier = parser_advance(parser);
-
+		node->data.identifier->initializer = NULL;
 		return node;
 	}
 
@@ -250,10 +270,14 @@ ASTNode* parse_primary(Parser* parser) {
 		parser_delete_front(parser);
 		node = parse_expression(parser, 0);
 
-		if (!node) {
-			exit(1);	
+		if (!node || ((token = parser_peek(parser,0)) && token->type != TOKEN_RPAREN)) {
+			// failed to parse expression
+			exit(EXIT_FAILURE);	
 			return NULL;
 		}
+		else {
+			parser_delete_front(parser);
+		} 	
 
 		return node;
 	}
@@ -261,6 +285,7 @@ ASTNode* parse_primary(Parser* parser) {
 	free(node);
 
 	// Throw parser error: expected expression
+	exit(EXIT_FAILURE);
 	return NULL;
 }
 
@@ -276,11 +301,10 @@ ASTNode* parse_expression(Parser* parser, int min_precedence) {
 		if (!token) break;
 
 		if (token->type == TOKEN_SEMICOLON || token->type == TOKEN_RPAREN) {
-			parser_delete_front(parser);
 			break;
 		}
 
-		if (!isBinaryOperator(token->type)) {
+		if (!isArithmeticOperator(token->type)) {
 			break;
 		}
 
@@ -293,10 +317,23 @@ ASTNode* parse_expression(Parser* parser, int min_precedence) {
 		Token* operator_token = token;
 		parser_advance(parser);
 
-		ASTNode* right = parse_expression(parser, precedence + 1);
+		ASTNode* right = NULL;
+
+		if(token->type == TOKEN_LPAREN) {
+			parser_delete_front(parser);
+			right = parse_expression(parser, precedence + 1);
+			if((token = parser_peek(parser, 0)) && token->type != TOKEN_RPAREN) {
+				exit(EXIT_FAILURE);
+				return NULL;
+			}
+			parser_delete_front(parser);
+		} else {
+			right = parse_expression(parser, precedence + 1);
+		}
 
 		if (!right) {
 			// Throw parser error: expected expression after operator
+			exit(EXIT_FAILURE);
 			return NULL;
 		}
 
@@ -502,6 +539,38 @@ Token* parser_peek(Parser* parser, int advance) {
 	return parser->buffer[advance];
 }
 
+ASTNode* parse_condition(Parser* parser) {
+	Token* token = NULL;
+	ASTNode* left = parse_primary(parser);
+
+	while((token = parser_peek(parser, 0))) {
+		if(token->type == TOKEN_RPAREN){
+			break;
+		}
+		
+		if(!isBinaryOperator(token->type)){
+			exit(EXIT_FAILURE);
+			return NULL;
+		}
+
+		
+		token = parser_advance(parser);
+		ASTNode* right = parse_condition(parser);
+
+
+		ASTNode* root = malloc(sizeof(ASTNode));
+		root->type = AST_BINARY_OPERATOR;
+		root->data.binary = malloc(sizeof(BinaryOperatorNode));
+		root->data.binary->left = left;
+		root->data.binary->right = right;
+		root->data.binary->operator = token;
+
+		left = root;
+	}
+
+	return left;
+}
+
 // finish scoped body creations
 ScopeBody* parse_body(Parser* parser) {
 	ScopeBody* scope = malloc(sizeof(ScopeBody));
@@ -515,10 +584,11 @@ ScopeBody* parse_body(Parser* parser) {
 		token = parser_peek(parser, 0);
 		if(!token) {
 			// throw error;
+			exit(EXIT_FAILURE);
 			return NULL;
 		}
 		if(token->type == TOKEN_SEMICOLON) {	
-			parser_delete_front(parser);	
+			parser_delete_front(parser);
 			continue;
 		}
 		else if(token->type == TOKEN_LBRACE) {
@@ -526,21 +596,87 @@ ScopeBody* parse_body(Parser* parser) {
 
 			int sub_body_count = 0;
 			ScopeBody* scope = parse_body(parser);	
-			node = malloc(sizeof(ASTNode));
 
+			if((token = parser_peek(parser, 0)) && token->type != TOKEN_RBRACE){
+				exit(EXIT_FAILURE);
+				return NULL;
+			} else {	
+				parser_delete_front(parser);	
+			}
+			node = malloc(sizeof(ASTNode));
 			node->data.scope = scope;
 			node->type = AST_SCOPE;
 		}
 		else if(token->type == TOKEN_RBRACE){
 			scope->body = statements;
-			scope->body_count = length;
-			
-			parser_delete_front(parser);
+			scope->body_count = length;	
 			return scope;
 		}
 		Token* token_1 = parser_peek(parser, 1);
 		Token* token_2 = parser_peek(parser, 2);
 
+		if(token->type == TOKEN_IF) {
+
+			parser_delete_front(parser);
+			node = malloc(sizeof(ASTNode));
+			node->type = AST_IFELSELADDER;
+			node->data.ifelseladder = malloc(sizeof(IfElseLadder));
+
+			if((token = parser_peek(parser, 0)) && token->type != TOKEN_LPAREN){
+				exit(EXIT_FAILURE);
+				return NULL;	
+			}
+			parser_delete_front(parser);
+
+			node->data.ifelseladder->condition = parse_condition(parser);
+
+			if((token = parser_peek(parser, 0)) && token->type != TOKEN_RPAREN){
+				exit(EXIT_FAILURE);
+				return NULL;	
+			}
+			parser_delete_front(parser);
+
+			if((token = parser_peek(parser,0)) && token->type != TOKEN_LBRACE) {
+				// body no specified error 
+				exit(EXIT_FAILURE);
+				return NULL;
+			}
+
+			parser_delete_front(parser);
+			node->data.ifelseladder->scope = parse_body(parser);
+			if(token = parser_expect(parser, TOKEN_RBRACE)) {
+				free(token);	
+			} else {
+				// body no specified error 
+				exit(EXIT_FAILURE);
+				return NULL;
+			}
+			IfElseLadder* temp = node->data.ifelseladder;
+
+			while((token = parser_peek(parser,0)) && token->type == TOKEN_ELSE){	
+				parser_delete_front(parser);
+				temp->next = malloc(sizeof(IfElseLadder));
+				temp = temp->next;
+				
+				if((token_1 = parser_peek(parser, 1)) && token_1->type == TOKEN_IF){	
+					parser_delete_front(parser);
+
+					temp->condition = parse_condition(parser);
+				} else {
+					temp->condition = NULL;
+				}
+
+				if((token = parser_peek(parser,0)) && token->type != TOKEN_LBRACE) {
+					// body no specified error 
+					exit(EXIT_FAILURE);
+					return NULL;
+				}
+
+				parser_delete_front(parser);
+				temp->scope = parse_body(parser);
+			}
+	
+		}
 		if(isDataType(token->type) && token_1->type == TOKEN_IDENTIFIER && token_2->type == TOKEN_ASSIGN) {
 			node = malloc(sizeof(ASTNode));
 			node->data.declaration = malloc(sizeof(DeclarationNode));
