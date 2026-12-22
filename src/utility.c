@@ -12,8 +12,3 @@ char* string_concate(const char* null_terminated, const char* non_null_terminate
 	result[literal_len + len] = '\0';
 	return result;
 }
-
-
-void* new_ast_node(ASTNodeType type) {
-    return malloc(sizeof(type));
-}

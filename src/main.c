@@ -39,7 +39,8 @@ int main() {
 	Parser* parser = malloc(sizeof(Parser));
 	parser_init(parser, lexer);
 	printf("Parsing...\n");
-	ASTNode* module = parse_module(parser);
+	ASTNode* module = NULL;
+	ParserDiagnostic result = parse_module(parser, &module);
 	free(lexer);
 	free(parser);
 

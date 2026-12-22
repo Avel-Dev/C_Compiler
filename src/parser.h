@@ -105,7 +105,7 @@ ParserError parser_advance_multiple(Parser* parser, int advance, Token*** tokens
 
 // these have to use the methods
 
-ParserDiagnostic parse_function(Parser* parser);
-ParserDiagnostic parse_declaration(Parser* parser);
+ParserDiagnostic parse_function(Parser* parser, Token* return_type, Token* identifier, ASTNode** node);
+ParserDiagnostic parse_declaration(Parser* parser, ASTNode** node);
 ParserDiagnostic parse_expression(Parser* parser, int min_precedence);
-ParserDiagnostic parse_module(Parser* parser);
+ParserDiagnostic parse_module(Parser* parser, ASTNode** node);

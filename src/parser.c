@@ -238,7 +238,7 @@ void parser_init(Parser* parser, Lexer* lexer) {
 
 ParserError parser_expect(Parser* parser, TokenType type, Token** token){
 	Token* temp = parser_peek(parser, 0);
-
+	*token = NULL;
 	if(!temp) return PARSE_UNEXPECTED_EOF;
 	if (temp->type != type)  return PARSE_UNEXPECTED_TOKEN;
 	*token = parser_advance(parser);
@@ -263,7 +263,8 @@ Token* parser_advance(Parser* parser) {
 	return temp;
 }
 
-ParserDiagnostic parse_function(Parser* parser) {
+ParserDiagnostic parse_function(Parser* parser, Token* return_type, Token* identifier, ASTNode** node) {
+	
 	return (ParserDiagnostic) {
         .code = PARSE_OK,
         .token = NULL,
@@ -271,34 +272,104 @@ ParserDiagnostic parse_function(Parser* parser) {
     };
 }
 
-ParserDiagnostic parse_declaration(Parser* parser) {
-
-
+ParserDiagnostic make_ParserDiagnostic( ParserError error_type, Token* token, const char* message) {
 	return (ParserDiagnostic) {
-        .code = PARSE_OK,
-        .token = NULL,
-        .message = NULL
+        .code = error_type,
+        .token = token,
+        .message = message
     };
 }
 
-ParserDiagnostic parse_expression(Parser* parser, int min_precedence) {
-	return (ParserDiagnostic) {
-        .code = PARSE_OK,
-        .token = NULL,
-        .message = NULL
-    };
-}
+ParserDiagnostic parse_declaration(Parser* parser, ASTNode**  node) {
 
-ParserDiagnostic parse_module(Parser* parser) {
-	ASTNode* module = new_ast_node(AST_MODULE);
 	Token* token = NULL;
 	while((token = parser_peek(parser,0)) && token) {
-		parse_declaration(parser);
+		if(!isDataType(token->type)) {
+			return make_ParserDiagnostic(PARSE_UNEXPECTED_TOKEN, token, "Unexpected token found");
+		}
 
+		Token* type = parser_advance(parser);
+		ParserError result = parser_expect(parser, TOKEN_IDENTIFIER, token);
+
+		if(result != PARSE_OK) {
+			if(result == PARSE_UNEXPECTED_EOF)
+				return make_ParserDiagnostic(result, token, "Unexpectedly file ended");
+			if(result == PARSE_UNEXPECTED_TOKEN)
+				return make_ParserDiagnostic(result, token, "Unexpected token found");
+			if(result == PARSE_OUT_OF_MEMORY) 
+				return make_ParserDiagnostic(result, token, "out of memory");	
+		}
+
+		Token* identifier = token;
+
+		if((token = parser_peek(parser, 0)) && !token) {	
+			return make_ParserDiagnostic(result, token, "Unexpectedly file ended");
+		}	
+		
+		if(token == TOKEN_LPAREN) {
+			return parse_function(parser, type, identifier, node);
+		}
+
+		if(token == TOKEN_SEMICOLON) {
+			ASTNode* declaration = NEW(ASTNode);
+			declaration->type = AST_DECLARATION;
+			declaration->data.DeclarationNode.identifier = identifier;
+			declaration->data.DeclarationNode.initializer = NULL;
+			declaration->data.DeclarationNode.type = type;
+			*node = declaration;
+			return make_ParserDiagnostic(PARSE_OK, NULL, NULL);
+		}
+		if(token == TOKEN_EQUALS) {
+			ASTNode* declaration = NEW(ASTNode);
+			declaration->type = AST_DECLARATION;
+			declaration->data.DeclarationNode.identifier = identifier;
+			ASTNode* initializer = declaration->data.DeclarationNode.initializer;
+			ParserDiagnostic result = parse_expression(parser, 0, &initializer);
+
+			if(result.code != PARSE_OK) {
+				return result;
+			}
+
+			declaration->data.DeclarationNode.type = type;
+			*node = declaration;
+			
+			return make_ParserDiagnostic(PARSE_OK, NULL, NULL);
+		}
 	}
-	return (ParserDiagnostic) {
-        .code = PARSE_OK,
-        .token = NULL,
-        .message = NULL
-    };
+
+	return make_ParserDiagnostic(PARSE_OK, NULL, NULL );
+}
+
+ParserDiagnostic parse_expression(Parser* parser, int min_precedence, ASTNode** node) {	
+	return make_ParserDiagnostic(PARSE_OK, NULL, NULL );
+}
+
+void add_node(ASTNodeArray* nodearray, ASTNode* node) {
+	if(nodearray->count == nodearray->capacity){
+		nodearray->capacity = nodearray->capacity * 2;
+		nodearray->nodes = realloc(nodearray->nodes,
+			 nodearray->capacity * sizeof(ASTNode));
+	}
+	nodearray->nodes[nodearray->count] = node; 
+	nodearray->count++;
+}
+
+ParserDiagnostic parse_module(Parser* parser, ASTNode** root) {
+	ASTNode* module = NEW(ASTNode);
+	module->data.ModuleNode.nodes = (ASTNodeArray){NULL,0,0};
+	module->type = AST_MODULE;
+
+	Token* token = NULL;
+	while((token = parser_peek(parser,0)) && token) {
+		ASTNode* declaration = NULL;
+		ParserDiagnostic diagnostic = parse_declaration(parser, &declaration);
+		if(diagnostic.code != PARSE_OK) {
+			return diagnostic;
+		}
+
+		add_node(&module->data.ModuleNode.nodes, declaration);
+	}
+	
+	*root = module;
+	return make_ParserDiagnostic(PARSE_OK, NULL, NULL );
 }
