@@ -3,96 +3,89 @@
 #include "lexer.h"
 
 typedef enum {
-	AST_SCOPE,
 	AST_MODULE,
-	AST_FUNCTION,
-	AST_UNARY_OPERATOR,
-	AST_LITERAL,
+	AST_SCOPE,
+	AST_FUNCTION,	
 	AST_IDENTIFIER,
 	AST_DECLARATION,
-	AST_INITIALIZER,
+	AST_UNARY_OPERATOR,
 	AST_BINARY_OPERATOR,
 	AST_EXPRESSION,
-	AST_ERROR,
-	AST_IFELSELADDER
+	AST_IFELSELADDER,
+	AST_WHILE,
+	AST_LITERAL,
 } ASTNodeType;
+
 
 char* AST_Node_name(ASTNodeType type);
 typedef struct ASTNode ASTNode;
-typedef struct IfElseLadder IfElseLadder;
 
 typedef struct {
-	ASTNode** nodes;
-	int count;
-	int size;
-} ModuleNode;
+    ASTNode** nodes;
+    int count;
+    int capacity;
+} ASTNodeArray;
 
 typedef struct {
-	ASTNode** body;
-	int body_count;
-} ScopeBody;
+    ASTNodeType type;
 
-typedef struct {	
-	const Token* id;
-	const Token* type;
-	ASTNode** parameters;
-	int parameter_count;
-	ScopeBody* scope;
-} FunctionNode;
+    union Data{
+       struct {
+            ASTNodeArray nodes;
+        } ModuleNode; 
 
-typedef struct {
-	const Token* operator;
-	ASTNode* left;
-	ASTNode* right;
-} BinaryOperatorNode;
+        struct {
+            ASTNodeArray nodes;
+        } ScopeNode; 
+        
+        struct {
+            const Token* identifier;
+            const Token* returntype;
+            ASTNode* parameters;
+            ASTNode* body;
+        } FunctionNode;
 
-typedef struct {
-	const Token* operator;
-	ASTNode* operand;
-} UnaryOperatorNode;
+        struct {
+            const Token* identifier;
+        } IdentifierNode; 
 
-typedef struct {
-	Token* literal;
-} LiteralNode;
+        struct {
+            const Token* identifier;
+            const Token* type;
+            ASTNode* initializer;
+        } DeclarationNode;
 
-typedef struct {
-	const Token* identifier;
-	const ASTNode* initializer;
-} IdentifierNode;
+        struct {
+            const Token* operator;
+            ASTNode* operand;
+        } UnaryOperatorNode;
 
-typedef struct {
-	const Token* identifier;
-	const Token* type;
-	const ASTNode* initializer;
-} DeclarationNode;
+        struct {
+            const Token* operator;
+            ASTNode* left;
+            ASTNode* right;
+        } BinaryOperatorNode;
 
-struct IfElseLadder {
-	ASTNode* condition;
-	ScopeBody* scope;
-	IfElseLadder* next;
-};
+        struct {
+            ASTNode* node;  
+        } ExpressionNode;
 
-typedef struct {
-	char* error_string;
-} ErrorNode;
+        struct {
+            ASTNode* condition;
+            ASTNode* body;
+            ASTNode* elsebody;
+        } IfElseNode;
 
-union Data {
-	IfElseLadder* ifelseladder;
-	ModuleNode* module;
-	FunctionNode* function;
-	BinaryOperatorNode* binary;
-	LiteralNode* literal;
-	IdentifierNode* identifier;
-	DeclarationNode* declaration;
-	UnaryOperatorNode* unary;
-	ScopeBody* scope;
-	ErrorNode* error;
-};
+        struct {
+            ASTNode* condition;
+            ASTNode* body;
+        } WhileNode;
 
-struct ASTNode {
-	ASTNodeType type;
-	union Data data;
-};
+        struct {
+            const Token* literal;
+        } LiteralNode;
+    } data;
+} ASTNode;
 
 typedef struct {
 	Lexer* lexer;
@@ -113,11 +106,7 @@ Token** parser_advance_multiple(Parser* parser, int advance);
 
 // these have to use the methods
 
-ASTNode* parse_condition(Parser* parser);
-ScopeBody* parse_body(Parser* parser);
-FunctionNode* parse_function(Parser* parser);
+ASTNode* parse_function(Parser* parser);
 ASTNode* parse_declaration(Parser* parser);
 ASTNode* parse_module(Parser* parser);
-ASTNode* parse_initializer(Parser* parser);
 ASTNode* parse_expression(Parser* parser, int min_precedence);
-ASTNode* parse_primary(Parser* parser);

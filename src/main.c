@@ -7,7 +7,7 @@
 
 int main() {
 	int i = 0, c = 0;
-	FILE* file = fopen("parser.unn", "r");
+	FILE* file = fopen("test_code_quality.unn", "r");
 	Lexer* lexer = malloc(sizeof(Lexer));
 
 	if (!file) {
