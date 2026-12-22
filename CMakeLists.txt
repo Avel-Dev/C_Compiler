@@ -16,4 +16,7 @@ add_executable(C_Compiler
     src/lexer.h
     src/parser.c
     src/parser.h
+    src/utility.h
+    src/utility.c
+    src/ast_types.h
 )

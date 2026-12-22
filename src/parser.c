@@ -2,11 +2,10 @@
 
 #include "lexer.h"
 
-#include <inttypes.h>
-#include <limits.h>
+#include "utility.h"
+
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 void print_node(const ASTNode* root, int depth) {
     if (root == NULL)
@@ -163,7 +162,7 @@ void print_node(const ASTNode* root, int depth) {
                 printf("│   ");
 
             printf("├── Literal: ");
-            print_node(root->data.LiteralNode.literal, depth + 2);
+            print_token(root->data.LiteralNode.literal);
 			break;	
     }
 }
@@ -227,15 +226,6 @@ char* AST_Node_name(ASTNodeType type) {
 	return "NOT VALID TYPE";
 }
 
-char* string_concate(const char* null_terminated, const char* non_null_terminated, int len) {
-	int literal_len = strlen(null_terminated);
-	char* result = malloc(literal_len + len);
-	memcpy(result, null_terminated, literal_len);
-	memcpy(result + literal_len, non_null_terminated, len);
-	result[literal_len + len] = '\0';
-	return result;
-}
-
 void parser_init(Parser* parser, Lexer* lexer) {
 	parser->lexer = lexer;
 	parser->buffer_size = 3;
@@ -243,16 +233,16 @@ void parser_init(Parser* parser, Lexer* lexer) {
 	parser->next = 0;
 	for (int i = 0; i< parser->buffer_size;i++) {
 		parser->buffer[i] = lexer_next(lexer);
-		print_token(parser->buffer[i]);
 	}
 }
 
-Token* parser_expect(Parser* parser, TokenType type) {
-	const Token* token = parser_peek(parser, 0);
-	if (token && token->type == type) {
-		return parser_advance(parser);
-	}
-	return NULL;
+ParserError parser_expect(Parser* parser, TokenType type, Token** token){
+	Token* temp = parser_peek(parser, 0);
+
+	if(!temp) return PARSE_UNEXPECTED_EOF;
+	if (temp->type != type)  return PARSE_UNEXPECTED_TOKEN;
+	*token = parser_advance(parser);
+	return PARSE_OK;
 }
 
 Token* parser_peek(Parser* parser, int advance) {
@@ -273,21 +263,42 @@ Token* parser_advance(Parser* parser) {
 	return temp;
 }
 
-Token** parser_advance_multiple(Parser* parser, int advance) {
-	Token** tokens = malloc(sizeof(Token*) * advance);
-
-	for(int i = 0 ; i < advance; i++) {
-		Token* temp = parser->buffer[parser->next];
-		int last = parser->next;
-		parser->next = (parser->next+1)%parser->buffer_size;
-		parser->buffer[last] = lexer_next(parser->lexer);
-		tokens[i] = temp;
-	}
-	return tokens;
+ParserDiagnostic parse_function(Parser* parser) {
+	return (ParserDiagnostic) {
+        .code = PARSE_OK,
+        .token = NULL,
+        .message = NULL
+    };
 }
 
+ParserDiagnostic parse_declaration(Parser* parser) {
 
-ASTNode* parse_function(Parser* parser);
-ASTNode* parse_declaration(Parser* parser);
-ASTNode* parse_module(Parser* parser);
-ASTNode* parse_expression(Parser* parser, int min_precedence);
+
+	return (ParserDiagnostic) {
+        .code = PARSE_OK,
+        .token = NULL,
+        .message = NULL
+    };
+}
+
+ParserDiagnostic parse_expression(Parser* parser, int min_precedence) {
+	return (ParserDiagnostic) {
+        .code = PARSE_OK,
+        .token = NULL,
+        .message = NULL
+    };
+}
+
+ParserDiagnostic parse_module(Parser* parser) {
+	ASTNode* module = new_ast_node(AST_MODULE);
+	Token* token = NULL;
+	while((token = parser_peek(parser,0)) && token) {
+		parse_declaration(parser);
+
+	}
+	return (ParserDiagnostic) {
+        .code = PARSE_OK,
+        .token = NULL,
+        .message = NULL
+    };
+}

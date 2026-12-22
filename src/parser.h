@@ -1,24 +1,23 @@
 #pragma once
 
 #include "lexer.h"
-
-typedef enum {
-	AST_MODULE,
-	AST_SCOPE,
-	AST_FUNCTION,	
-	AST_IDENTIFIER,
-	AST_DECLARATION,
-	AST_UNARY_OPERATOR,
-	AST_BINARY_OPERATOR,
-	AST_EXPRESSION,
-	AST_IFELSELADDER,
-	AST_WHILE,
-	AST_LITERAL,
-} ASTNodeType;
-
+#include "ast_types.h"
 
 char* AST_Node_name(ASTNodeType type);
 typedef struct ASTNode ASTNode;
+
+typedef enum {
+    PARSE_OK,
+    PARSE_UNEXPECTED_TOKEN,
+    PARSE_UNEXPECTED_EOF,
+    PARSE_OUT_OF_MEMORY
+} ParserError;
+
+typedef struct {
+	ParserError code;
+    const Token* token;
+    const char* message;
+} ParserDiagnostic;
 
 typedef struct {
     ASTNode** nodes;
@@ -26,7 +25,7 @@ typedef struct {
     int capacity;
 } ASTNodeArray;
 
-typedef struct {
+struct ASTNode {
     ASTNodeType type;
 
     union Data{
@@ -85,7 +84,7 @@ typedef struct {
             const Token* literal;
         } LiteralNode;
     } data;
-} ASTNode;
+};
 
 typedef struct {
 	Lexer* lexer;
@@ -98,15 +97,15 @@ void print_token(const Token* token);
 
 // these can use parser
 void parser_init(Parser* parser, Lexer* lexer);
-Token* parser_expect(Parser* parser, TokenType type);
+ParserError parser_expect(Parser* parser, TokenType type, Token** token);
 Token* parser_peek(Parser* parser, int next);
 void parser_delete_front(Parser* parser);
 Token* parser_advance(Parser* parser);
-Token** parser_advance_multiple(Parser* parser, int advance);
+ParserError parser_advance_multiple(Parser* parser, int advance, Token*** tokens);
 
 // these have to use the methods
 
-ASTNode* parse_function(Parser* parser);
-ASTNode* parse_declaration(Parser* parser);
-ASTNode* parse_module(Parser* parser);
-ASTNode* parse_expression(Parser* parser, int min_precedence);
+ParserDiagnostic parse_function(Parser* parser);
+ParserDiagnostic parse_declaration(Parser* parser);
+ParserDiagnostic parse_expression(Parser* parser, int min_precedence);
+ParserDiagnostic parse_module(Parser* parser);
