@@ -27,20 +27,37 @@ int main() {
 	fclose(file);
 
 	lexer_init(lexer, source);
-
-	/*
-		i = 0;
-		while ((token = lexer_next(lexer)) != NULL) {
-			printf("i:%d Token: %s Content: %.*s\n", i,
-	   token_type_name(token->type), (int)token->length, token->start); free(token); i++; if
-	   (i == 100) break;
-		}
-	*/
+/*
+	Token* token = NULL;
+	while ((token = lexer_next(lexer)) != NULL) {
+		print_token(lexer->source, token);		
+	}
+*/
 	Parser* parser = malloc(sizeof(Parser));
 	parser_init(parser, lexer);
 	printf("Parsing...\n");
 	ASTNode* module = NULL;
 	ParserDiagnostic result = parse_module(parser, &module);
+	switch (result.code)
+	{
+	case PARSE_OK:
+		printf("Everything OK");
+		break;
+	case PARSE_UNEXPECTED_EOF:
+		printf("Unexpected end of file");	
+		break;
+	case PARSE_UNEXPECTED_TOKEN:
+		printf("Unexpected Token");
+		break;
+	case PARSE_OUT_OF_MEMORY:
+		printf("Out of memory");
+	default:
+		printf("Something went wrong we don't know what");
+		break;
+	}
+
+	printf("\n");
+	print_node(parser, module, 0);
 	free(lexer);
 	free(parser);
 

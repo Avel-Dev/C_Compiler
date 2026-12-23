@@ -190,86 +190,82 @@ TokenType keyword_type(const char* start, size_t length) {
 	return TOKEN_IDENTIFIER;
 }
 
-Token* createKeyword(size_t* position, const char* source) {
-	size_t start = *position;
+Token* createKeyword(size_t position, const char* source) {
+	size_t start = position;
 	Token* token = malloc(sizeof(Token));
-	token->start = &source[*position];
+	token->offset = start;
 	unsigned char c;
-	while ((c = source[*position]) != '\0' && (isalnum(c) || c == '_')) {
-		(*position)++;
+	while ((c = source[position]) != '\0' && (isalnum(c) || c == '_')) {
+		position++;
 	}
-	token->length = (*position) - start;
-	token->type = keyword_type(token->start, token->length);
+	token->length = position - start;
+	token->type = keyword_type(source + token->offset, token->length);
+	
 	return token;
 }
 
-Token* createNumericLiteral(size_t* position, const char* source) {
+Token* createNumericLiteral(size_t position, const char* source) {
 	Token* token = malloc(sizeof(Token));
 	token->type = TOKEN_INT_LITERAL;
-	size_t start = *position;
-	token->start = &source[start];
-	while (isdigit(source[*position])) {
-		(*position)++;
+	token->offset = position;
+	while (isdigit(source[position])) {
+		position++;
 	}
-	if (source[*position] == '.') {
+	if (source[position] == '.') {
 		token->type = TOKEN_FLOAT_LITERAL;
-		(*position)++;
-		while (isdigit(source[*position])) {
-			(*position)++;
+		position++;
+		while (isdigit(source[position])) {
+			position++;
 		}
 	}
-	token->length = (*position) - start;
+	token->length = position - token->offset;
 
 	return token;
 }
 
-Token* createCHARLiteral(size_t* position, const char* source) {
+Token* createCHARLiteral(size_t position, const char* source) {
 	Token* token = malloc(sizeof(Token));
 	token->type = TOKEN_CHAR_LITERAL;
 
-	size_t pos = *position;
-	size_t start = pos;
-	token->start = &source[start];
+	token->offset = position;
 
-	char second = source[pos + 1];
+	char second = source[position + 1];
 	if (second == '\'') {
 		token->type = TOKEN_ERROR;
-		pos++;
+		position++;
 	} else if (second == '\\') {
-		pos += 3;
-		char fourth = source[pos];
+		position += 3;
+		char fourth = source[position];
 		if (fourth != '\'') {
 			token->type = TOKEN_ERROR;
 			while (fourth != ' ' && fourth != '\n' && fourth != '\'' &&
 			       fourth != '\0') {
-				pos++;
-				fourth = source[pos];
+				position++;
+				fourth = source[position];
 			}
 		}
 	} else {
-		pos += 2;
-		char third = source[pos];
+		position += 2;
+		char third = source[position];
 		if (third != '\'') {
 			token->type = TOKEN_ERROR;
 			while (third != ' ' && third != '\n' && third != '\'' &&
 			       third != '\0') {
-				pos++;
-				third = source[pos];
+				position++;
+				third = source[position];
 			}
 		}
 	}
-	if (source[pos] != '\0') pos++;
-	token->length = pos - start;
-	*position = pos;
+	if (source[position] != '\0') position++;
+	token->length = position - token->offset;
 	return token;
 }
 
-Token* createStringLiteral(size_t* position, const char* source) {
+Token* createStringLiteral(size_t pos, const char* source) {
 	Token* token = malloc(sizeof(Token));
 	token->type = TOKEN_STRING_LITERAL;
-	size_t pos = *position;
 	size_t start = pos++;
-	token->start = &source[start];
+	token->offset = start;
 	while (source[pos] != '\n' && source[pos] != '"') {
 		if (source[pos] == '\\') pos++;
 		pos++;
@@ -280,18 +276,19 @@ Token* createStringLiteral(size_t* position, const char* source) {
 
 	if (source[pos] != '\0') pos++;
 	token->length = pos - start;
-	*position = pos;
 	return token;
 }
 
-Token* createComment(size_t* position, const char* source) {
-	size_t pos = *position;
-	size_t start = pos;
+Token* createComment(size_t position, const char* source) {
+
 	Token* token = malloc(sizeof(Token));
 	token->type = TOKEN_COMMENT;
-	token->start = &source[pos];
+	token->offset = position;
+
+	size_t pos = position;
 	char c = source[pos];
 	char sec = source[pos + 1];
+
 	if (sec == '*') {
 		while (!(c == '*' && sec == '/')) {
 			if (sec == '\0') break;
@@ -313,15 +310,13 @@ Token* createComment(size_t* position, const char* source) {
 		if (c == '\n') pos++;
 	}
 
-	token->length = pos - start;
-	*position = pos;
+	token->length = pos - token->offset;
 	return token;
 }
 
-Token* createOperatorOrPunctuation(size_t* position, const char* source) {
-	size_t pos = *position;
-	char c = source[pos];
-	char sec = source[pos + 1];
+Token* createOperatorOrPunctuation(size_t position, const char* source) {
+	char c = source[position];
+	char sec = source[position + 1];
 	int token_length = 1;
 	TokenType tokentype = TOKEN_ERROR;
 	if (c == '=' && sec == '=') {
@@ -361,7 +356,7 @@ Token* createOperatorOrPunctuation(size_t* position, const char* source) {
 		token_length = 2;
 		tokentype = TOKEN_XOR_ASSIGN;
 	} else if (c == '>' && sec == '>') {
-		char third = source[pos + 2];
+		char third = source[position + 2];
 		if (third == '=') {
 			token_length = 3;
 			tokentype = TOKEN_RSHIFT_ASSIGN;
@@ -370,7 +365,7 @@ Token* createOperatorOrPunctuation(size_t* position, const char* source) {
 			tokentype = TOKEN_BIT_RSHIFT;
 		}
 	} else if (c == '<' && sec == '<') {
-		char third = source[pos + 2];
+		char third = source[position + 2];
 		if (third == '=') {
 			token_length = 3;
 			tokentype = TOKEN_LSHIFT_ASSIGN;
@@ -447,24 +442,20 @@ Token* createOperatorOrPunctuation(size_t* position, const char* source) {
 	}
 
 	Token* token = malloc(sizeof(Token));
-	token->start = &source[pos];
+	token->offset = position;
 	token->type = tokentype;
 	token->length = 1;
 
 	token->length = token_length;
-	pos += token_length;
-	*position = pos;
+	position += token_length;
 	return token;
 }
 
-Token* lexer_next(Lexer* lexer) {
-	if (lexer->source[lexer->position] == '\0') return NULL;
-	const char* source = lexer->source;
-	size_t* position = &lexer->position;
+Token* make_token(size_t position, const char* source) {
 	unsigned char c;
-	while ((c = source[lexer->position]) != '\0') {
+	while ((c = source[position]) != '\0') {
 		if (isspace(c)) {
-			lexer->position++;
+			position++;
 			continue;
 		}
 		if (isalpha(c) || c == '_') {
@@ -481,6 +472,14 @@ Token* lexer_next(Lexer* lexer) {
 	}
 
 	return NULL;
+}
+
+Token* lexer_next(Lexer* lexer) {
+	if (lexer->source[lexer->position] == '\0') return NULL;	
+	Token* token = make_token(lexer->position, lexer->source);
+	lexer->position = token->offset + token->length;
+
+	return token;
 }
 
 int isDataType(TokenType type) {
@@ -525,7 +524,8 @@ int isArithmeticOperator(TokenType type) {
 	return 0;
 }
 
-void print_token(const Token* token) {
-	printf("Token: %s Content: %.*s\n", token_type_name(token->type), (int)token->length,
-	       token->start);
+void print_token(const char* source, const Token* token) {
+	printf("Token: %s Content: %.*s Offset: %zu Length: %zu\n", token_type_name(token->type), (int)token->length,
+	       source + token->offset, token->offset, token->length);
+//	printf("")
 }

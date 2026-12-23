@@ -93,19 +93,21 @@ typedef struct {
 	int buffer_size; // look ahead buffer
 } Parser;
 
-void print_token(const Token* token);
+void print_node(const Parser* parser, const ASTNode* root, int depth);
 
 // these can use parser
 void parser_init(Parser* parser, Lexer* lexer);
 ParserError parser_expect(Parser* parser, TokenType type, Token** token);
+ParserError parser_consume(Parser* parser, TokenType type);
 Token* parser_peek(Parser* parser, int next);
 void parser_delete_front(Parser* parser);
 Token* parser_advance(Parser* parser);
 ParserError parser_advance_multiple(Parser* parser, int advance, Token*** tokens);
 
+ParserDiagnostic make_ParserDiagnostic( ParserError error_type, Token* token, const char* message);
 // these have to use the methods
 
 ParserDiagnostic parse_function(Parser* parser, Token* return_type, Token* identifier, ASTNode** node);
 ParserDiagnostic parse_declaration(Parser* parser, ASTNode** node);
-ParserDiagnostic parse_expression(Parser* parser, int min_precedence);
+ParserDiagnostic parse_expression(Parser* parser, int min_precedence, ASTNode** node);
 ParserDiagnostic parse_module(Parser* parser, ASTNode** node);
