@@ -3,6 +3,7 @@
 #include "lexer.h"
 #include "ast_types.h"
 
+#define UNARY_PRECEDENCE 7
 char* AST_Node_name(ASTNodeType type);
 typedef struct ASTNode ASTNode;
 

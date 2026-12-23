@@ -1,5 +1,4 @@
 #include "parser.h"
-
 #include "lexer.h"
 
 #include "utility.h"
@@ -410,6 +409,17 @@ ParserDiagnostic parse_primary(Parser* parser, ASTNode** node) {
 			return make_ParserDiagnostic(error, make_token(0, ")"), "Left paranthesis not closed");
 		}
 	}
+	else if(isUnaryOperator(token->type)) {
+		left = NEW(ASTNode);
+		left->type = AST_UNARY_OPERATOR;
+		left->data.UnaryOperatorNode.operator = parser_advance(parser);
+		ASTNode** operand = &left->data.UnaryOperatorNode.operand;
+
+		ParserDiagnostic diagnostic = parse_expression(parser, UNARY_PRECEDENCE , operand);
+		if(diagnostic.code != PARSE_OK){
+			return diagnostic;
+		}
+	}
 	else if(!token) {
 		return make_ParserDiagnostic(PARSE_UNEXPECTED_EOF, NULL, "Expression not found");
 	}
@@ -431,6 +441,9 @@ ParserDiagnostic parse_expression(Parser* parser, int min_precedence, ASTNode** 
 	while(1)
 	{
 		Token* token = parser_peek(parser, 0);	
+		if(!token) {
+			return make_ParserDiagnostic(PARSE_UNEXPECTED_EOF, NULL, NULL);
+		}
 		if(token->type == TOKEN_RPAREN) {
 			break;
 		}
@@ -445,24 +458,9 @@ ParserDiagnostic parse_expression(Parser* parser, int min_precedence, ASTNode** 
 		}
 
 		Token* operator = parser_advance(parser);
-
-		token = parser_peek(parser, 0);
-
 		ASTNode* right = NULL;
-		if(token->type != TOKEN_LPAREN) {
-			diagnostic = parse_expression(parser, get_precedence(operator->type) + 1, &right);
-		}
-		else {
-			parser_delete_front(parser);
-			diagnostic = parse_expression(parser, 0, &right);	
-			if(diagnostic.code != PARSE_OK) {
-				return diagnostic;
-			}
-			ParserError error = parser_consume(parser,TOKEN_RPAREN);
-			if(error != PARSE_OK) {
-				return make_ParserDiagnostic(error, NULL, "( left paranthesis not closed");
-			}
-		}
+		
+		diagnostic = parse_expression(parser, get_precedence(operator->type) + 1, &right);
 
 		if(diagnostic.code != PARSE_OK) {
 			return diagnostic;
