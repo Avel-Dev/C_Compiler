@@ -3,6 +3,8 @@
 #include "lexer.h"
 #include "ast_types.h"
 
+#define IS_INSIDE_FUNCTION 1
+#define NOT_INSIDE_FUNCTION 0
 #define UNARY_PRECEDENCE 7
 char* AST_Node_name(ASTNodeType type);
 typedef struct ASTNode ASTNode;
@@ -22,8 +24,8 @@ typedef struct {
 
 typedef struct {
     ASTNode** nodes;
-    int count;
-    int capacity;
+    size_t count;
+    size_t capacity;
 } ASTNodeArray;
 
 struct ASTNode {
@@ -41,7 +43,7 @@ struct ASTNode {
         struct {
             const Token* identifier;
             const Token* returntype;
-            ASTNode* parameters;
+            ASTNodeArray parameters;
             ASTNode* body;
         } FunctionNode;
 
@@ -108,7 +110,11 @@ ParserError parser_advance_multiple(Parser* parser, int advance, Token*** tokens
 ParserDiagnostic make_ParserDiagnostic( ParserError error_type, Token* token, const char* message);
 // these have to use the methods
 
+ParserError add_node(ASTNodeArray* nodearray, ASTNode* node);
+
+ParserDiagnostic parse_parameter(Parser* parser, ASTNodeArray* p_parameters);
+ParserDiagnostic parse_scope(Parser* parser, ASTNode** node);
 ParserDiagnostic parse_function(Parser* parser, Token* return_type, Token* identifier, ASTNode** node);
-ParserDiagnostic parse_declaration(Parser* parser, ASTNode** node);
+ParserDiagnostic parse_declaration(Parser* parser, ASTNode** node, int is_inside_function);
 ParserDiagnostic parse_expression(Parser* parser, int min_precedence, ASTNode** node);
 ParserDiagnostic parse_module(Parser* parser, ASTNode** node);

@@ -7,7 +7,7 @@
 
 int main() {
 	int i = 0, c = 0;
-	FILE* file = fopen("test_code_quality.unn", "r");
+	FILE* file = fopen("parser.unn", "r");
 	Lexer* lexer = malloc(sizeof(Lexer));
 
 	if (!file) {
@@ -44,15 +44,14 @@ int main() {
 		printf("Everything OK");
 		break;
 	case PARSE_UNEXPECTED_EOF:
-		printf("Unexpected end of file");	
-		break;
 	case PARSE_UNEXPECTED_TOKEN:
-		printf("Unexpected Token");
+		printf("%s", result.message);	
 		break;
 	case PARSE_OUT_OF_MEMORY:
 		printf("Out of memory");
 	default:
-		printf("Something went wrong we don't know what");
+	
+		printf("%s", result.message);	
 		break;
 	}
 
