@@ -153,7 +153,7 @@ void print_node(const Parser* parser, const ASTNode* root, int depth) {
             break;
         }
 
-        case AST_EXPRESSION: {
+        case AST_EXPRESSION_STATEMENT: {
             print_child_label(depth + 1, "Expression");
             print_node(parser,
                        root->data.ExpressionNode.node,
@@ -161,7 +161,7 @@ void print_node(const Parser* parser, const ASTNode* root, int depth) {
             break;
         }
 
-        case AST_IFELSELADDER: {
+        case AST_IF: {
             print_child_label(depth + 1, "IF");
 			print_child_label(depth + 2, "Condition");
 			print_node(parser, root->data.IfElseNode.condition, depth + 3);	
@@ -169,7 +169,7 @@ void print_node(const Parser* parser, const ASTNode* root, int depth) {
 			print_node(parser, root->data.IfElseNode.body, depth + 3);	
 			root = root->data.IfElseNode.elsebody;
 			while(root){
-				if(root->type == AST_IFELSELADDER && root->data.IfElseNode.condition) {
+				if(root->type == AST_IF && root->data.IfElseNode.condition) {
 					print_child_label(depth+1, "ELSE IF");
 					print_child_label(depth+2, "Condition");
 					print_node(parser, root->data.IfElseNode.condition, depth + 3);
@@ -262,16 +262,14 @@ char* AST_Node_name(ASTNodeType type) {
 		return "AST_UNARY_OPERATOR";
 	case AST_LITERAL:
 		return "AST_LITERAL";
-	case AST_IDENTIFIER:
-		return "AST_IDENTIFIER";
 	case AST_DECLARATION:
 		return "AST_DECLARATION";
 	case AST_BINARY_OPERATOR:
 		return "AST_BINARY_OPERATOR";
-	case AST_EXPRESSION:
-		return "AST_EXPRESSION";
-	case AST_IFELSELADDER:
-		return "AST_IFELSELADDER";
+	case AST_EXPRESSION_STATEMENT:
+		return "AST_EXPRESSION_STATEMENT";
+	case AST_IF:
+		return "AST_IF";
 	}
 
 	return "NOT VALID TYPE";
@@ -337,6 +335,68 @@ ParserDiagnostic make_ParserDiagnostic( ParserError error_type, Token* token, co
     };
 }
 
+ParserDiagnostic parse_statement(Parser* parser, ASTNode** node) {
+	Token* token = parser_peek(parser, 0);
+	if(!token) {
+		return make_ParserDiagnostic(PARSE_UNEXPECTED_EOF, NULL, "Yo file ended check why");
+	}
+	if(isDataType(token->type)) {
+		return parse_declaration(parser, node, IS_INSIDE_FUNCTION);
+	}
+	if(token->type == TOKEN_IF) {
+		return parse_if(parser, node);
+	}
+	if(token->type == TOKEN_WHILE) {
+		return parse_while(parser, node);
+	}
+	if(token->type == TOKEN_FOR) {
+		return parse_for(parser, node);
+	}
+	if(token->type == TOKEN_SEMICOLON) {
+		parser_delete_front(parser);
+		ASTNode* empty = NEW(ASTNode);
+		empty->type = AST_EMPTY;
+		*node = empty;
+		
+		return make_ParserDiagnostic(PARSE_OK, NULL, NULL);
+	}
+
+	return parse_expression_statement(parser, node);
+}
+
+ParserDiagnostic parse_expression_statement( Parser* parser, ASTNode** node) {
+    Token* token = parser_peek(parser, 0);
+
+    if (token && token->type == TOKEN_SEMICOLON) {
+        parser_advance(parser);
+
+        ASTNode* stmt = NEW(ASTNode);
+        stmt->type = AST_EMPTY;
+
+        *node = stmt;
+
+        return make_ParserDiagnostic(PARSE_OK, NULL, NULL);
+    }
+
+    ASTNode* expression = NULL;
+    ParserDiagnostic diagnostic =
+        parse_expression(parser, 0, &expression);
+
+    if (diagnostic.code != PARSE_OK) return diagnostic;
+
+    ParserError error = parser_expect(parser, TOKEN_SEMICOLON, NULL);
+
+    if (diagnostic.code != PARSE_OK) return diagnostic;
+
+    ASTNode* stmt = NEW(ASTNode);
+    stmt->type = AST_EXPRESSION_STATEMENT;
+    stmt->data.ExpressionStatement.expression = expression;
+
+    *node = stmt;
+
+    return make_ParserDiagnostic(PARSE_OK, NULL, NULL);
+}
+
 ParserDiagnostic parse_parameter(Parser* parser, ASTNodeArray* p_parameters) {
 	// function starts with LPara ( i.e. start with the parameters identifier and return type is passed in arguments
 	ParserError error;
@@ -395,7 +455,7 @@ ParserDiagnostic parse_if(Parser* parser, ASTNode** node) {
 	}
 
 	ASTNode* ifnode = NEW(ASTNode);
-	ifnode->type = AST_IFELSELADDER;
+	ifnode->type = AST_IF;
 	ifnode->data.IfElseNode.elsebody = NULL;
 	ifnode->data.IfElseNode.condition = NULL;
 	ifnode->data.IfElseNode.body = NULL;
@@ -461,9 +521,12 @@ ParserDiagnostic parse_while(Parser* parser, ASTNode** node) {
 		return make_ParserDiagnostic(error, make_token(0, ")"), "expected a ) \"closing paranthesis for condition\" but not found one");
 	}
 
-	Token* token = parser_peek(parser, 0);
-	if(token->type != TOKEN_LBRACE) {
-		return make_ParserDiagnostic(error, make_token(0, "{"), "LBrace { Not found");
+	Token* token = parser_peek(parser, 0);	
+	if(!token) {
+		return make_ParserDiagnostic(PARSE_UNEXPECTED_EOF, make_token(0, "{"), "LBrace { Not found file ended without a body for if block");
+	}
+	else if(token->type != TOKEN_LBRACE) {
+		return make_ParserDiagnostic(PARSE_UNEXPECTED_TOKEN, token, "LBrace { Not found");
 	}
 	
 	diagnostic = parse_scope(parser, &whilenode->data.WhileNode.body);
@@ -623,25 +686,99 @@ ParserDiagnostic parse_declaration(Parser* parser, ASTNode** node, int is_inside
 	return make_ParserDiagnostic(PARSE_UNEXPECTED_TOKEN, token, "Unexpected token found" );
 }
 
+ParserDiagnostic parse_unary_expression(Parser* parser, ASTNode** node) {
+	Token* token = parser_peek(parser, 0);
+	if(!token) {
+		return make_ParserDiagnostic(PARSE_UNEXPECTED_EOF, NULL, "File ended will parsing unary expression");
+	}	
+	
+	if(!isUnaryOperator(token->type)) {
+		return make_ParserDiagnostic(PARSE_UNEXPECTED_TOKEN, token, "Unexpected token found while looking for a Unary Operator");
+	}
+
+	ASTNode* unary_operator = NEW(ASTNode);
+	unary_operator->type = AST_UNARY_OPERATOR;
+	unary_operator->data.UnaryOperatorNode.operator = parser_advance(parser);
+
+	token = parser_peek(parser, 0);
+	if(!token) {
+		return make_ParserDiagnostic(PARSE_UNEXPECTED_EOF, NULL, "File ended where a Token next to unary operator was expected");
+	}
+	
+	if(token->type == TOKEN_LPAREN) {
+		parser_delete_front(parser);
+		ParserDiagnostic diagnostic = parse_expression(parser, 0, 
+			&unary_operator->data.UnaryOperatorNode.operand);	
+		if(diagnostic.code != PARSE_OK) return diagnostic;
+
+		ParserError error = parser_consume(parser, TOKEN_RPAREN);
+		if(error != PARSE_OK) {
+			return make_ParserDiagnostic(error, NULL, "Closing Para ) not found");
+		}
+	}
+	else if(isLiteral(token->type)) {
+		ParserDiagnostic diagnostic = parse_literal(parser, &unary_operator->data.UnaryOperatorNode.operand);
+		if(diagnostic.code != PARSE_OK) return diagnostic;
+	}
+	else if(token->type == TOKEN_IDENTIFIER) {
+		ParserDiagnostic diagnostic = parse_identifier(parser, &unary_operator->data.UnaryOperatorNode.operand);
+		if(diagnostic.code != PARSE_OK) return diagnostic;
+	} else {
+		return make_ParserDiagnostic(PARSE_UNEXPECTED_TOKEN, token , "Unexpected token next to unary operator");
+	}
+
+	*node = unary_operator;
+	return make_ParserDiagnostic(PARSE_OK, NULL, NULL);
+}
+
+ParserDiagnostic parse_literal(Parser* parser, ASTNode** node) {
+	Token* token = parser_peek(parser, 0);
+	if(!token) {
+		return make_ParserDiagnostic(PARSE_UNEXPECTED_EOF, NULL, "File ended where a literal was expected");
+	}
+	if(!isLiteral(token->type)) {
+		return make_ParserDiagnostic(PARSE_UNEXPECTED_TOKEN, token, "Expected a literal but non found");
+	}
+
+	ASTNode* literal = NEW(ASTNode);
+	literal->type = AST_LITERAL;
+	literal->data.LiteralNode.literal = parser_advance(parser);
+	*node = literal;
+
+	return make_ParserDiagnostic(PARSE_OK, NULL, NULL);
+}
+
+ParserDiagnostic parse_identifier(Parser* parser, ASTNode** node) {
+	Token* token = parser_peek(parser, 0);
+	if(!token) {
+		return make_ParserDiagnostic(PARSE_UNEXPECTED_EOF, NULL, "File ended where a literal was expected");
+	}
+	if(token->type != TOKEN_IDENTIFIER) {
+		return make_ParserDiagnostic(PARSE_UNEXPECTED_TOKEN, token, "Expected a Identifier but non found");
+	}
+
+	ASTNode* identifier = NEW(ASTNode);
+	identifier->type = AST_IDENTIFIER;
+	identifier->data.IdentifierNode.identifier = parser_advance(parser);
+	*node = identifier;
+
+	return make_ParserDiagnostic(PARSE_OK, NULL, NULL);
+}
+
 ParserDiagnostic parse_primary(Parser* parser, ASTNode** node) {
-	ASTNode* left = NULL;
 	Token* token = parser_peek(parser, 0);		
 	if(!token) {
 		return make_ParserDiagnostic(PARSE_UNEXPECTED_EOF, NULL, "File ended will parsing expression");
 	}
 	if(isLiteral(token->type)){
-		left = NEW(ASTNode);
-		left->type = AST_LITERAL;
-		left->data.LiteralNode.literal = parser_advance(parser);	
+		return parse_literal(parser, node);
 	}
 	else if(token->type == TOKEN_IDENTIFIER) {
-		left = NEW(ASTNode);
-		left->type = AST_IDENTIFIER;
-		left->data.IdentifierNode.identifier = parser_advance(parser);
+		return parse_identifier(parser, node);
 	} 
 	else if(token->type == TOKEN_LPAREN) {
 		parser_delete_front(parser);
-
+		ASTNode* left = NEW(ASTNode);
 		ParserDiagnostic diagnostic = parse_expression(parser, 0, &left);
 		if(diagnostic.code != PARSE_OK){
 			return diagnostic;
@@ -651,27 +788,14 @@ ParserDiagnostic parse_primary(Parser* parser, ASTNode** node) {
 		if(error != PARSE_OK) {
 			return make_ParserDiagnostic(error, make_token(0, ")"), "Left paranthesis not closed");
 		}
+		*node = left;
+		return make_ParserDiagnostic(PARSE_OK, NULL, NULL);
 	}
 	else if(isUnaryOperator(token->type)) {
-		left = NEW(ASTNode);
-		left->type = AST_UNARY_OPERATOR;
-		left->data.UnaryOperatorNode.operator = parser_advance(parser);
-		ASTNode** operand = &left->data.UnaryOperatorNode.operand;
-
-		ParserDiagnostic diagnostic = parse_expression(parser, UNARY_PRECEDENCE , operand);
-		if(diagnostic.code != PARSE_OK){
-			return diagnostic;
-		}
+		return parse_unary_expression(parser, node);	
 	}
-	else if(!token) {
-		return make_ParserDiagnostic(PARSE_UNEXPECTED_EOF, NULL, "Expression not found");
-	}
-	else {
-		return make_ParserDiagnostic(PARSE_UNEXPECTED_TOKEN, token, "Unexpected token found while parsing Expression");
-	}
-
-	*node = left;
-	return make_ParserDiagnostic(PARSE_OK, NULL, NULL);
+	
+	return make_ParserDiagnostic(PARSE_UNEXPECTED_TOKEN, token, "Unexpected token found while parsing Expression");
 }
 
 ParserDiagnostic parse_expression(Parser* parser, int min_precedence, ASTNode** node) {	

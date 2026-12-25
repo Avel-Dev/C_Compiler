@@ -16,6 +16,12 @@ typedef enum {
     PARSE_OUT_OF_MEMORY
 } ParserError;
 
+typedef enum {
+    GOTO,
+    CONTINUE,
+    BREAK
+} JumpType;
+
 typedef struct {
 	ParserError code;
     const Token* token;
@@ -86,7 +92,15 @@ struct ASTNode {
         struct {
             const Token* literal;
         } LiteralNode;
-    } data;
+
+        struct {
+            ASTNode* return_val;
+        } JumpNode; 
+
+        struct {
+            ASTNode* expression;
+        } ExpressionStatement;
+  } data;
 };
 
 typedef struct {
@@ -112,9 +126,20 @@ ParserDiagnostic make_ParserDiagnostic( ParserError error_type, Token* token, co
 
 ParserError add_node(ASTNodeArray* nodearray, ASTNode* node);
 
-ParserDiagnostic parse_parameter(Parser* parser, ASTNodeArray* p_parameters);
+ParserDiagnostic parse_literal(Parser* parser, ASTNode** node);
+ParserDiagnostic parse_identifier(Parser* parser, ASTNode** node);
+ParserDiagnostic parse_expression(Parser* parser, int min_precedence, ASTNode** node);
+ParserDiagnostic parse_assignment_expression(Parser* parser, int min_precedence, ASTNode** node);
+ParserDiagnostic parse_unary_expression(Parser* parser,  ASTNode** node);
+ParserDiagnostic parse_comma_expression(Parser* parser, int min_precedence, ASTNode** node);
+ParserDiagnostic parse_postfix_expression(Parser* parser, int min_precedence, ASTNode** node);
+ParserDiagnostic parse_conditional_expression(Parser* parser, int min_precedence, ASTNode** node);
+
+ParserDiagnostic parse_statement(Parser* parser, ASTNode** node);  
+ParserDiagnostic parse_expression_statement(Parser* parser, ASTNode** node);  
+
+ParserDiagnostic parse_parameter(Parser* parser, ASTNodeArray* p_parameters);  
 ParserDiagnostic parse_scope(Parser* parser, ASTNode** node);
 ParserDiagnostic parse_function(Parser* parser, Token* return_type, Token* identifier, ASTNode** node);
 ParserDiagnostic parse_declaration(Parser* parser, ASTNode** node, int is_inside_function);
-ParserDiagnostic parse_expression(Parser* parser, int min_precedence, ASTNode** node);
 ParserDiagnostic parse_module(Parser* parser, ASTNode** node);

@@ -5,7 +5,7 @@ moving on to the next compiler phase (semantic analysis).
 
 ## 1. Fix existing parser correctness bugs
 
--   [ ] Fix `ASTNodeArray` growth:
+-   [x] Fix `ASTNodeArray` growth:
     -   Use `sizeof(*nodearray->nodes)` in `realloc`, not
         `sizeof(ASTNode)`.
     -   Store the `realloc` result in a temporary pointer so the
@@ -13,39 +13,24 @@ moving on to the next compiler phase (semantic analysis).
     -   Check capacity growth for overflow.
 -   [ ] Check every allocation in parser initialization and AST
     construction.
--   [ ] Fix `parse_primary()` so it checks for a `NULL` token before
+-   [x] Fix `parse_primary()` so it checks for a `NULL` token before
     reading `token->type`.
--   [ ] Fix the impossible condition in `parse_declaration()`:
+-   [x] Fix the impossible condition in `parse_declaration()`:
     -   Replace checks equivalent to
         `(token = parser_peek(...)) && !token` with a correct null
         check.
--   [ ] Audit `parse_if()` and `parse_while()` for null-token checks
+-   [x] Audit `parse_if()` and `parse_while()` for null-token checks
     before dereferencing tokens.
 -   [ ] Ensure diagnostics report the actual parser error rather than an
     uninitialized or `PARSE_OK` error value.
--   [ ] Add the missing `break` after `case TOKEN_FOR` in the statement
+-   [x] Add the missing `break` after `case TOKEN_FOR` in the statement
     dispatcher, or remove the case until `for` parsing is implemented.
 -   [ ] Check every `parser_expect()`, `parser_consume()`, and
     `parser_advance()` result before using output values.
 -   [ ] Ensure parser functions leave the token stream in a well-defined
     position on both success and failure.
 
-## 2. Define token and AST ownership
-
--   [ ] Decide who owns token memory: lexer, token array, or parser.
--   [ ] Avoid freeing a token while an AST node or diagnostic still
-    stores a pointer to it.
--   [ ] Prefer AST token references as source offsets/lengths or stable
-    indices into an owned token/source buffer.
--   [ ] Add a `parser_destroy()` (or equivalent) that releases
-    parser-owned resources.
--   [ ] Define one AST destruction routine that recursively frees nodes
-    and node arrays.
--   [ ] Document whether AST nodes own child nodes and whether
-    token/source storage outlives the AST.
--   [ ] Test cleanup after both successful parsing and errors.
-
-## 3. Separate declarations from expression statements
+## 2. Separate declarations from expression statements
 
 This is the most visible functional bug in the current output.
 Statements such as `a = 5;` are being represented as declarations.
@@ -75,7 +60,7 @@ AST_EXPRESSION_STATEMENT
     └── Right: AST_LITERAL(5)
 ```
 
-## 4. Complete expression parsing
+## 3. Complete expression parsing
 
 -   [ ] Add assignment operators: `=`, and later compound assignments
     such as `+=`, `-=`, `*=`, `/=`, `%=` and bitwise shift assignments.
@@ -100,7 +85,7 @@ AST_EXPRESSION_STATEMENT
     -   `!a && b`
     -   `a < b == c < d`
 
-## 5. Handle commas according to their grammar context
+## 4. Handle commas according to their grammar context
 
 A comma can separate items or act as the comma operator. Do not treat
 every comma identically.
@@ -121,7 +106,7 @@ every comma identically.
 -   [ ] Do not add C++-style default parameter values: standard C does
     not support them.
 
-## 6. Complete statement parsing
+## 5. Complete statement parsing
 
 -   [ ] Add expression statements.
 -   [ ] Add `return` statements, including `return;` and
@@ -137,7 +122,7 @@ every comma identically.
 -   [ ] Define AST node shapes for each statement and keep them
     consistent.
 
-## 7. Improve declaration and function parsing
+## 6. Improve declaration and function parsing
 
 -   [ ] Separate function declarations/prototypes from function
     definitions.
@@ -153,7 +138,7 @@ every comma identically.
     definitions.
 -   [ ] Add explicit handling for `void` parameter lists.
 
-## 8. Make diagnostics and error recovery reliable
+## 7. Make diagnostics and error recovery reliable
 
 -   [ ] Give each parser error a clear error code and source location.
 -   [ ] Distinguish unexpected EOF from an unexpected token.
@@ -168,7 +153,7 @@ every comma identically.
 -   [ ] Ensure partially constructed AST nodes are freed on parse
     failure.
 
-## 9. Build a parser test suite
+## 8. Build a parser test suite
 
 -   [ ] Add one positive test per AST node kind.
 -   [ ] Add tests for global declarations and initialized declarations.
@@ -189,7 +174,7 @@ every comma identically.
 -   [ ] Run tests with compiler warnings enabled and, where available,
     AddressSanitizer and UndefinedBehaviorSanitizer.
 
-## 10. AST printer and invariants
+## 9. AST printer and invariants
 
 -   [ ] Ensure every AST node kind is printed, including assignment and
     expression-statement nodes.
@@ -199,7 +184,7 @@ every comma identically.
     `else` branch or absent initializer).
 -   [ ] Make the output stable enough to use in regression tests.
 
-## 11. Define the supported C subset
+## 10. Define the supported C subset
 
 Before expanding the parser indefinitely, write down the subset this
 compiler intends to accept.
@@ -212,6 +197,22 @@ compiler intends to accept.
     casts, and variadic functions are out of scope for this stage.
 -   [ ] Reject unsupported syntax with a diagnostic rather than silently
     misparsing it.
+
+## 11. Define token and AST ownership
+
+-   [ ] Decide who owns token memory: lexer, token array, or parser.
+-   [ ] Avoid freeing a token while an AST node or diagnostic still
+    stores a pointer to it.
+-   [ ] Prefer AST token references as source offsets/lengths or stable
+    indices into an owned token/source buffer.
+-   [ ] Add a `parser_destroy()` (or equivalent) that releases
+    parser-owned resources.
+-   [ ] Define one AST destruction routine that recursively frees nodes
+    and node arrays.
+-   [ ] Document whether AST nodes own child nodes and whether
+    token/source storage outlives the AST.
+-   [ ] Test cleanup after both successful parsing and errors.
+
 
 ## Exit criteria --- ready for semantic analysis
 

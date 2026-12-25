@@ -482,6 +482,25 @@ Token* lexer_next(Lexer* lexer) {
 	return token;
 }
 
+int isAssignmentOperator(TokenType type) {
+	switch (type)
+	{
+	case TOKEN_ASSIGN:
+	case TOKEN_ADD_ASSIGN:
+	case TOKEN_SUB_ASSIGN:
+	case TOKEN_SLASH_ASSIGN:
+	case TOKEN_MOD_ASSIGN:
+	case TOKEN_MUL_ASSIGN:
+	case TOKEN_AND_ASSIGN:
+	case TOKEN_OR_ASSIGN:
+	case TOKEN_XOR_ASSIGN:
+	case TOKEN_LSHIFT_ASSIGN:
+	case TOKEN_RSHIFT_ASSIGN:
+		return 1;	
+	default:
+		return 0;
+	}
+}
 int isDataType(TokenType type) {
 	if (type == TOKEN_INT || type == TOKEN_FLOAT || type == TOKEN_CHAR ||
 	    type == TOKEN_VOID) {
