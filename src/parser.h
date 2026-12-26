@@ -44,7 +44,7 @@ struct ASTNode {
 
         struct {
             ASTNodeArray nodes;
-        } ScopeNode; 
+        } CompoundStmtNode; 
         
         struct {
             const Token* identifier;
@@ -66,7 +66,18 @@ struct ASTNode {
         struct {
             const Token* operator;
             ASTNode* operand;
-        } UnaryOperatorNode;
+        } PrefixNode;
+
+        struct {
+            const Token* operator;
+            ASTNode* operand;
+        } PostfixNode;
+
+        struct {
+            const Token* operator;
+            const Token* accessed_id;
+            ASTNode* left;
+        } StructAccessNode;
 
         struct {
             const Token* operator;
@@ -99,7 +110,17 @@ struct ASTNode {
 
         struct {
             ASTNode* expression;
-        } ExpressionStatement;
+        } ExpressionStatementNode;
+
+        struct {
+            ASTNode* identifier;
+            ASTNode* arguments;
+        } FunctionCall;
+
+        struct {
+            ASTNode* identifier;
+            ASTNode* expression;
+        } ArraySubscript;
   } data;
 };
 
@@ -113,9 +134,9 @@ typedef struct {
 void print_node(const Parser* parser, const ASTNode* root, int depth);
 
 // these can use parser
-void parser_init(Parser* parser, Lexer* lexer);
-ParserError parser_expect(Parser* parser, TokenType type, Token** token);
-ParserError parser_consume(Parser* parser, TokenType type);
+ParserDiagnostic parser_init(Parser* parser, Lexer* lexer);
+ParserDiagnostic parser_expect(Parser* parser, TokenType type, Token** token);
+ParserDiagnostic parser_consume(Parser* parser, TokenType type);
 Token* parser_peek(Parser* parser, int next);
 void parser_delete_front(Parser* parser);
 Token* parser_advance(Parser* parser);
@@ -124,22 +145,28 @@ ParserError parser_advance_multiple(Parser* parser, int advance, Token*** tokens
 ParserDiagnostic make_ParserDiagnostic( ParserError error_type, Token* token, const char* message);
 // these have to use the methods
 
-ParserError add_node(ASTNodeArray* nodearray, ASTNode* node);
+ParserDiagnostic add_node(ASTNodeArray* nodearray, ASTNode* node);
+
+int is_modifiable(ASTNode* node);
 
 ParserDiagnostic parse_literal(Parser* parser, ASTNode** node);
 ParserDiagnostic parse_identifier(Parser* parser, ASTNode** node);
 ParserDiagnostic parse_expression(Parser* parser, int min_precedence, ASTNode** node);
 ParserDiagnostic parse_assignment_expression(Parser* parser, int min_precedence, ASTNode** node);
-ParserDiagnostic parse_unary_expression(Parser* parser,  ASTNode** node);
+ParserDiagnostic parse_prefix_operator_expression(Parser* parser,  ASTNode** node);
 ParserDiagnostic parse_comma_expression(Parser* parser, int min_precedence, ASTNode** node);
-ParserDiagnostic parse_postfix_expression(Parser* parser, int min_precedence, ASTNode** node);
+ParserDiagnostic parse_postfix_expression(Parser* parser,ASTNode* left, ASTNode** node);
 ParserDiagnostic parse_conditional_expression(Parser* parser, int min_precedence, ASTNode** node);
 
 ParserDiagnostic parse_statement(Parser* parser, ASTNode** node);  
 ParserDiagnostic parse_expression_statement(Parser* parser, ASTNode** node);  
 
+ParserDiagnostic parse_if(Parser* parser, ASTNode** node);  
+ParserDiagnostic parse_while(Parser* parser, ASTNode** node);  
+ParserDiagnostic parse_for(Parser* parser, ASTNode** node);  
+
 ParserDiagnostic parse_parameter(Parser* parser, ASTNodeArray* p_parameters);  
-ParserDiagnostic parse_scope(Parser* parser, ASTNode** node);
-ParserDiagnostic parse_function(Parser* parser, Token* return_type, Token* identifier, ASTNode** node);
+ParserDiagnostic parse_compound_statment(Parser* parser, ASTNode** node);
+ParserDiagnostic parse_function(Parser* parser, Token* return_type, Token* identifier, ASTNode** node , int is_inside_function);
 ParserDiagnostic parse_declaration(Parser* parser, ASTNode** node, int is_inside_function);
 ParserDiagnostic parse_module(Parser* parser, ASTNode** node);

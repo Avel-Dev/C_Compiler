@@ -4,7 +4,7 @@
 typedef enum {
     // Structural nodes
     AST_MODULE,
-    AST_SCOPE,
+    AST_COMPOUND_STATEMENT,
 
     // Declaration nodes
     AST_FUNCTION,
@@ -25,8 +25,13 @@ typedef enum {
     // Expression nodes
     AST_IDENTIFIER,
     AST_LITERAL,
-    AST_UNARY_OPERATOR,
+    AST_PREFIX_OPERATOR,
+    AST_POSTFIX_OPERATOR,
     AST_BINARY_OPERATOR,
+    AST_STRUCT_ACCESS,
+
+    AST_FUNCTION_CALL,
+    AST_ARRAY_SUBSCRIPT,
 
     //empty
     AST_EMPTY

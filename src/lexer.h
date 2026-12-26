@@ -22,6 +22,8 @@ typedef enum {
 	TOKEN_WHILE,
 	TOKEN_FOR,
 	TOKEN_RETURN,
+	TOKEN_STRUCT,
+	TOKEN_CONST,
 
 	// Arithmetic operators
 	TOKEN_ADD,
@@ -79,6 +81,7 @@ typedef enum {
 	TOKEN_DOT,
 	TOKEN_COLON,
 	TOKEN_QUESTION,
+	TOKEN_ARROW,
 
 	TOKEN_SEMICOLON,
 	TOKEN_ERROR,
@@ -118,6 +121,7 @@ int isLiteral(TokenType type);
 int isAssignmentOperator(TokenType type);
 int isDataType(TokenType type);
 int isUnaryOperator(TokenType type);
+int isPostfixOperator(TokenType type);
 int isBinaryOperator(TokenType type);
 int isArithmeticOperator(TokenType type);
 

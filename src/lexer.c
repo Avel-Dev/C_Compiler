@@ -39,6 +39,8 @@ const char* token_type_name(TokenType type) {
 		return "TOKEN_FOR";
 	case TOKEN_RETURN:
 		return "TOKEN_RETURN";
+	case TOKEN_STRUCT:
+		return "TOKEN_STRUCT";
 
 	// Arithmetic operators
 	case TOKEN_ADD:
@@ -185,6 +187,10 @@ TokenType keyword_type(const char* start, size_t length) {
 		return TOKEN_FOR;
 	} else if (length == 6 && strncmp(start, "return", 6) == 0) {
 		return TOKEN_RETURN;
+	} else if (length == 6 && strncmp(start, "struct", 6) == 0) {
+		return TOKEN_STRUCT;
+	} else if (length == 5 && strncmp(start, "const", 5) == 0) {
+		return TOKEN_CONST;
 	}
 
 	return TOKEN_IDENTIFIER;
@@ -385,11 +391,14 @@ Token* createOperatorOrPunctuation(size_t position, const char* source) {
 	} else if (c == '-' && sec == '-') {
 		token_length = 2;
 		tokentype = TOKEN_DECREMENT;
+	} else if(c == '-' && sec == '>'){
+		token_length = 2;
+		tokentype = TOKEN_ARROW;
 	} else if ((c == '/' && sec == '/') || (c == '/' && sec == '*')) {
 		token_length = 2;
 		tokentype = TOKEN_COMMENT;
 		return createComment(position, source);
-	} else if (c == '!') {
+	}  else if (c == '!') {
 		tokentype = TOKEN_NOT;
 	} else if (c == '>') {
 		tokentype = TOKEN_MORE_THAN;
@@ -524,12 +533,20 @@ int isUnaryOperator(TokenType type) {
 	return 0;
 }
 
+int isPostfixOperator(TokenType type) {
+	if(type == TOKEN_INCREMENT || type == TOKEN_DECREMENT || type == TOKEN_DOT || type == TOKEN_ARROW) {
+		return 1;
+	}
+
+	return 0;
+}
+
 int isBinaryOperator(TokenType type) {
 	if (type == TOKEN_STAR || type == TOKEN_MOD || type == TOKEN_ADD || type == TOKEN_SUB ||
 	    type == TOKEN_SLASH || type == TOKEN_LESS_EQUALS || type == TOKEN_LESS_THAN || 
 		type == TOKEN_MORE_THAN || type == TOKEN_MORE_EQUALS || type == TOKEN_EQUALS || 
 		type == TOKEN_NOT_EQUALS || type == TOKEN_BIT_AND || type == TOKEN_BIT_OR || 
-		type == TOKEN_BIT_LSHIFT || type == TOKEN_BIT_RSHIFT  ) {
+		type == TOKEN_BIT_LSHIFT || type == TOKEN_BIT_RSHIFT  || type == TOKEN_COMMA ) {
 		return 1;
 	}
 	return 0;
