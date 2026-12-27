@@ -534,7 +534,8 @@ int isUnaryOperator(TokenType type) {
 }
 
 int isPostfixOperator(TokenType type) {
-	if(type == TOKEN_INCREMENT || type == TOKEN_DECREMENT || type == TOKEN_DOT || type == TOKEN_ARROW) {
+	if(type == TOKEN_LBRACKET || type == TOKEN_LPAREN || type == TOKEN_INCREMENT ||
+	 type == TOKEN_DECREMENT || type == TOKEN_DOT || type == TOKEN_ARROW) {
 		return 1;
 	}
 

@@ -2,7 +2,7 @@
 
 Working checklist for completing the parser before semantic analysis.
 
-**Current milestone:** Make the existing expression and statement parser correct, memory-safe, and testable before expanding the C grammar.
+**Current milestone:** The initial parser handles the demonstrated declarations, function definitions, control-flow statements, and core expressions. Remaining work is parser hardening, grammar coverage (including structs/unions), and regression testing before semantic analysis.
 
 Legend:
 - [x] Implemented and verified in the current code or previously completed.
@@ -10,18 +10,18 @@ Legend:
 
 ---
 
-## Tomorrow — focused work session
+## Immediate parser hardening
 
-**Definition of done:** A function body can contain declarations, identifier-based expression statements, unary/postfix expressions, and ordinary binary expressions. The parser produces the expected AST and handles malformed input without crashing or looping indefinitely.
+**Definition of done:** Harden the already demonstrated parser paths, close the remaining Pratt/AST correctness gaps, and add reliable positive and negative regression tests.
 
 ### 1. Fix parser plumbing and diagnostics
 
-- [ ] Fix `parser_init()` to return `PARSE_OK` on successful initialization.
-- [ ] Fix `parser_expect()`:
-  - Allow its output-token parameter to be `NULL`.
-  - Pass the actual unexpected token to diagnostics, not the output parameter.
-  - Never dereference a NULL output pointer.
-- [ ] Fix dangling diagnostic messages in `parser_consume()`. Its current stack-allocated message becomes invalid after returning.
+- [x] Fix `parser_init()` to return `PARSE_OK` on successful initialization.
+- [x] Fix `parser_expect()`:
+  - [x] Allow its output-token parameter to be `NULL`.
+  - [x] Pass the actual unexpected token to diagnostics, not the output parameter.
+  - [x] Never dereference a NULL output pointer.
+- [x] Fix dangling diagnostic messages in `parser_consume()`. Its current stack-allocated message becomes invalid after returning.
 - [ ] Check allocation results when constructing AST nodes used by the paths below.
 - [ ] Ensure parser functions do not dereference NULL tokens.
 - [ ] Check every `parser_expect()`, `parser_consume()`, and `parser_advance()` result before using output values.
@@ -35,17 +35,17 @@ Legend:
 - [x] Support empty statements through `parse_statement()`.
 - [ ] Remove duplicate semicolon skipping from `parse_compound_statment()`.
 - [ ] Check the result of appending each parsed statement to the compound statement's AST array.
-- [ ] Verify that `x;`, `x++;`, `foo();`, and `x + 1;` are parsed as expression statements rather than declarations.
+- [x] Verify expression statements such as `x;`, `x++;`, function calls, and binary expressions in the AST output.
 
 ### 3. Correct Pratt expression parsing
 
 - [ ] Fix the associativity comparison in `parse_expression()`:
-  - Compare actual operator precedence against `min_precedence`.
-  - Use `get_next_min_precedence()` only when determining the recursive right-hand expression's minimum precedence.
+  - [ ] Compare actual operator precedence against `min_precedence`.
+  - [ ] Use `get_next_min_precedence()` only when determining the recursive right-hand expression's minimum precedence.
 - [ ] Apply the minimum-precedence check to assignment operators as well as binary operators.
-- [ ] Verify left associativity: `a - b - c` → `(a - b) - c`.
+- [x] Verify left associativity: `a - b - c` → `(a - b) - c` (confirmed in AST output).
 - [ ] Verify right associativity: `a = b = c` → `a = (b = c)`.
-- [ ] Ensure postfix operators bind more tightly than prefix operators.
+- [x] Ensure postfix operators bind more tightly than prefix operators (`-x++` → `-(x++)`, confirmed in AST output).
 
 ### 4. Correct unary/postfix/primary parsing
 
@@ -63,7 +63,7 @@ Target hierarchy:
 - [ ] Parse unary operands recursively as unary expressions.
 - [ ] When there is no prefix operator, delegate to postfix parsing.
 - [ ] Make the binary-expression parser begin by parsing a unary expression.
-- [ ] Ensure `-a++` produces `-(a++)`, not `(-a)++`.
+- [x] Ensure `-a++` produces `-(a++)`, not `(-a)++` (confirmed in AST output).
 - [ ] Reconcile AST node fields and AST-printer fields for expression statements and unary/postfix nodes.
 
 ### 5. Fix expression termination and declarations
@@ -78,15 +78,15 @@ Target hierarchy:
 
 Positive tests:
 
-- [ ] `int main() { int x; }`
-- [ ] `int main() { int x = 10; x; }`
-- [ ] `int main() { int x = 10; x++; }`
-- [ ] `int main() { int x = 10; ++x; }`
-- [ ] `int main() { int x = 10; x + 10 * 2; }`
-- [ ] `int main() { int x = 10; (x + 2) * 3; }`
-- [ ] `int main() { int x = 10; -x; }`
-- [ ] `int main() { int x = 10; x - 2 - 3; }`
-- [ ] `int main() { int x = 10; -x++; }`
+- [x] `int main() { int x; }`
+- [x] `int main() { int x = 10; x; }`
+- [x] `int main() { int x = 10; x++; }`
+- [x] `int main() { int x = 10; ++x; }`
+- [x] `int main() { int x = 10; x + 10 * 2; }`
+- [x] `int main() { int x = 10; (x + 2) * 3; }`
+- [x] `int main() { int x = 10; -x; }`
+- [x] `int main() { int x = 10; x - 2 - 3; }`
+- [x] `int main() { int x = 10; -x++; }`
 
 Negative tests:
 
@@ -96,8 +96,8 @@ Negative tests:
 - [ ] Missing closing parenthesis.
 - [ ] Invalid unary operand.
 
-- [ ] Inspect AST output, not just parser success.
-- [ ] Verify AST structure and operator associativity.
+- [x] Inspect AST output, not just parser success.
+- [x] Verify AST structure and operator associativity for the demonstrated expression cases.
 
 ### Stop condition for tomorrow
 
@@ -111,7 +111,7 @@ Priority:
 4. Expression termination and declaration correctness.
 5. Regression tests and AST printer consistency.
 
-**Do not spend tomorrow implementing:** assignment expressions, function-call argument lists, arrays, structs, `for`, `return`, or error recovery.
+**Defer until the core parser is hardened:** broader C grammar coverage such as compound assignments, complete declarators, structs/unions, and the remaining control-flow constructs. Basic `=`, calls, subscripting, and `return expression;` are already present in the demonstrated AST.
 
 ---
 
@@ -120,13 +120,14 @@ Priority:
 ### A. Parser correctness and ownership
 
 - [x] Fix `ASTNodeArray` growth:
-  - Use `sizeof(*nodearray->nodes)` in `realloc`.
-  - Store the `realloc` result in a temporary pointer.
+  - [x] Use `sizeof(*nodearray->nodes)` in `realloc`.
+  - [x] Store the `realloc` result in a temporary pointer.
 - [ ] Check capacity growth for integer overflow.
 - [x] Fix `parse_prefix()` NULL-token check (previously `parse_primary()`).
 - [x] Fix impossible NULL condition in `parse_declaration()`.
 - [x] Audit `parse_if()` and `parse_while()` for NULL-token checks.
-- [x] Handle `TOKEN_FOR` without switch fallthrough; currently it dispatches to the placeholder `parse_for()`.
+- [x] Route `TOKEN_FOR` to `parse_for()` without switch fallthrough.
+- [ ] Implement the actual `for`-statement grammar; `parse_for()` is still a placeholder.
 - [ ] Check every allocation in parser initialization and AST construction.
 - [ ] Check all parser function results before using output values.
 - [ ] Ensure parser functions leave the token stream in a defined position on success and failure.
@@ -137,15 +138,18 @@ Priority:
 
 ### B. Expressions
 
-- [ ] Correct binary operator precedence and associativity.
-- [ ] Assignment expressions (`=`, then compound assignments).
-- [ ] Right-associative assignment: `a = b = 5` → `a = (b = 5)`.
+- [x] Basic binary operator precedence and associativity for the implemented operators (confirmed with AST tests).
+- [x] Basic assignment expression parsing (`=`).
+- [ ] Compound assignment operators (`+=`, `-=`, etc.).
+- [ ] Verify right-associative assignment: `a = b = 5` → `a = (b = 5)`.
 - [ ] Complete binary-operator precedence for the chosen C subset.
 - [ ] Conditional expression (`?:`).
-- [ ] Function-call postfix expressions.
-- [ ] Array subscripting (`a[i]`).
+- [x] Basic function-call postfix expressions.
+- [ ] Correctly parse argument lists as comma-separated assignment-expressions (see Commas and lists).
+- [x] Basic array-subscript syntax (`a[i]`) appears in the AST.
+- [ ] Verify delimiter handling and add regression tests for nested subscripts.
 - [ ] Member access (`a.b`, `a->b`).
-- [ ] Prefix and postfix increment/decrement.
+- [x] Prefix and postfix increment/decrement (`++` and `--`) for demonstrated forms.
 - [ ] Comma operator, distinct from commas separating arguments and declarations.
 - [ ] Validate that assignment and increment/decrement operands are modifiable lvalues during semantic analysis.
 
@@ -166,9 +170,11 @@ Priority:
 - [x] Implement compound statements.
 - [x] Implement `if` and `else if` / `else`.
 - [x] Implement `while`.
-- [ ] `return;` and `return expression;`.
+- [x] Parse `return expression;` (shown in AST output).
+- [ ] Parse and test `return;`.
 - [ ] `break` and `continue`.
-- [ ] Verify nested compound statements.
+- [x] Verify nested `if`/`while` control-flow AST construction in the demonstrated test program.
+- [ ] Add dedicated nested compound-statement regression tests.
 - [ ] Allow any supported statement as the body of `if` and `while`, not only a compound block.
 - [ ] `for` statements.
 - [ ] `do ... while`.
@@ -187,9 +193,29 @@ Priority:
 - [ ] Support multiple declarators, e.g. `int x, y = 2;`.
 - [ ] Ensure function definitions are accepted only at file scope.
 - [ ] Add pointer and array declarators.
-- [ ] Add structs, unions, enums, typedefs, qualifiers, and storage classes as required by the target subset.
+- [ ] Add structs and unions (see the aggregate-types checklist below).
+- [ ] Add enums, typedefs, qualifiers, and storage classes as required by the target subset.
 
-### F. Diagnostics and recovery
+### F. Structs and unions (aggregate types)
+
+- [ ] Parse structure and union specifiers:
+  - [ ] `struct Tag { ... };` and `union Tag { ... };`
+  - [ ] Tagged forward declarations: `struct Node;`
+  - [ ] References to previously declared tags: `struct Node *next;`
+  - [ ] Definitions with a tag and definitions without a tag (anonymous aggregates).
+  - [ ] Nested struct/union member declarations.
+- [ ] Parse member declaration lists and member declarators.
+- [ ] Parse member access expressions:
+  - [ ] `object.member`
+  - [ ] `pointer->member`
+  - [ ] Chained access, e.g. `node.next->value`.
+- [ ] Represent struct/union specifiers and members explicitly in the AST.
+- [ ] Preserve tag names separately from ordinary identifiers (C has a distinct tag namespace).
+- [ ] Add parser tests for tagged, anonymous, nested, and forward-declared aggregates.
+- [ ] Add negative tests for malformed member declarations and missing closing braces.
+- [ ] Leave member existence, duplicate-member checks, completeness, type compatibility, and layout to semantic analysis/type layout where appropriate.
+
+### G. Diagnostics and recovery
 
 - [ ] Give each parser error a clear code and source location.
 - [ ] Distinguish unexpected EOF from an unexpected token.
@@ -200,12 +226,13 @@ Priority:
 - [ ] Free partially constructed AST nodes on parse failure.
 - [ ] Test malformed input without crashes or infinite loops.
 
-### G. Tests and AST printer
+### H. Tests and AST printer
 
 - [ ] Add one positive test per AST node kind.
-- [ ] Test global declarations, initialized declarations, prototypes, definitions, parameters, nested scopes, and control-flow statements.
-- [ ] Test expression precedence and associativity.
-- [ ] Test commas in arguments, parameters, declarations, and comma expressions.
+- [ ] Test global declarations, initialized declarations, prototypes, definitions, parameters, nested scopes, control-flow statements, and aggregate declarations/member access.
+- [x] Test the demonstrated expression precedence and associativity cases.
+- [ ] Expand coverage to every supported operator and associativity rule.
+- [ ] Test commas in arguments, parameters, declarations, and comma expressions. (Important: `f(a, b)` must produce two arguments, not one comma-expression.)
 - [ ] Test malformed input: missing `;`, `)`, or `}`, missing operand, unexpected EOF, and invalid declaration.
 - [ ] Verify AST structure as well as parse success/failure.
 - [ ] Ensure every AST node kind is printed.
@@ -214,24 +241,25 @@ Priority:
 - [ ] Make AST output stable for regression tests.
 - [ ] Run with compiler warnings, AddressSanitizer, and UndefinedBehaviorSanitizer.
 
-### H. Define the supported C subset
+### I. Define the supported C subset
 
 - [ ] Specify supported types and type specifiers.
 - [ ] Specify supported declaration forms, operators, and statements.
-- [ ] Decide whether pointers, arrays, structs, enums, typedefs, casts, and variadic functions are in scope.
+- [ ] Decide whether pointers, arrays, structs, unions, enums, typedefs, casts, and variadic functions are in scope.
 - [ ] Reject unsupported syntax with a diagnostic instead of silently misparsing it.
 
 ---
 
 ## Exit criteria — ready for semantic analysis
 
-- [ ] The supported sample program parses without confusing expressions and declarations.
+- [ ] The supported sample program parses without confusing expressions and declarations; the demonstrated AST cases pass, but the full regression suite is not yet complete.
 - [ ] AST node kinds accurately represent source constructs.
-- [ ] Supported expressions have correct precedence and associativity.
+- [ ] All supported expressions have correct precedence and associativity; the demonstrated subset is verified, broader operator coverage remains.
 - [ ] Function parameters and arguments use their distinct grammar rules.
-- [ ] Nested control-flow constructs produce the expected tree.
+- [ ] If structs/unions are in the supported subset, their declarations, definitions, tags, and member-access expressions produce the expected AST.
+- [x] The demonstrated nested `if`/`while` constructs produce the expected tree.
+- [ ] Expand nested control-flow regression coverage.
 - [ ] Parser errors are safe and useful; no crashes or infinite loops occur.
 - [ ] Token and AST ownership is explicit, and cleanup works on success and failure.
 - [ ] Automated positive and negative parser tests pass.
-
 **Next compiler phase:** Semantic analysis — symbol tables, scope resolution, declaration checks, type checking, and control-flow validation.

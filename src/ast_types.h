@@ -18,9 +18,6 @@ typedef enum {
 
     // Jump statements
     AST_RETURN,
-    AST_BREAK,
-    AST_CONTINUE,
-    AST_GOTO,
 
     // Expression nodes
     AST_IDENTIFIER,

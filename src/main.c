@@ -34,8 +34,8 @@ int main() {
 	}
 */
 	Parser* parser = malloc(sizeof(Parser));
-	ParserError error = parser_init(parser, lexer);
-	if(error != PARSE_OK) {
+	ParserDiagnostic diagnostic = parser_init(parser, lexer);
+	if(diagnostic.code != PARSE_OK) {
 		return -1;
 	}
 

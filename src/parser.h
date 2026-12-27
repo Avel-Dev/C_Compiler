@@ -10,6 +10,27 @@ char* AST_Node_name(ASTNodeType type);
 typedef struct ASTNode ASTNode;
 
 typedef enum {
+    PREC_NONE = 0,
+    PREC_COMMA,
+    PREC_ASSIGNMENT,
+    PREC_CONDITIONAL,
+    PREC_LOGICAL_OR,
+    PREC_LOGICAL_AND,
+    PREC_BITWISE_OR,
+    PREC_BITWISE_XOR,
+    PREC_BITWISE_AND,
+    PREC_EQUALITY,
+    PREC_RELATIONAL,
+    PREC_SHIFT,
+    PREC_ADDITIVE,
+    PREC_MULTIPLICATIVE,
+    PREC_CAST,
+    PREC_UNARY,
+    PREC_POSTFIX,
+    PREC_PRIMARY
+} Precedence;
+
+typedef enum {
     PARSE_OK,
     PARSE_UNEXPECTED_TOKEN,
     PARSE_UNEXPECTED_EOF,
@@ -25,7 +46,7 @@ typedef enum {
 typedef struct {
 	ParserError code;
     const Token* token;
-    const char* message;
+    char message[256];
 } ParserDiagnostic;
 
 typedef struct {
@@ -86,10 +107,6 @@ struct ASTNode {
         } BinaryOperatorNode;
 
         struct {
-            ASTNode* node;  
-        } ExpressionNode;
-
-        struct {
             ASTNode* condition;
             ASTNode* body;
             ASTNode* elsebody;
@@ -105,8 +122,12 @@ struct ASTNode {
         } LiteralNode;
 
         struct {
+            const Token* jump;
+        } JumpNode;
+
+        struct {
             ASTNode* return_val;
-        } JumpNode; 
+        } ReturnNode;
 
         struct {
             ASTNode* expression;
@@ -114,7 +135,7 @@ struct ASTNode {
 
         struct {
             ASTNode* identifier;
-            ASTNode* arguments;
+            ASTNodeArray arguments;
         } FunctionCall;
 
         struct {
@@ -136,7 +157,6 @@ void print_node(const Parser* parser, const ASTNode* root, int depth);
 // these can use parser
 ParserDiagnostic parser_init(Parser* parser, Lexer* lexer);
 ParserDiagnostic parser_expect(Parser* parser, TokenType type, Token** token);
-ParserDiagnostic parser_consume(Parser* parser, TokenType type);
 Token* parser_peek(Parser* parser, int next);
 void parser_delete_front(Parser* parser);
 Token* parser_advance(Parser* parser);
@@ -147,8 +167,6 @@ ParserDiagnostic make_ParserDiagnostic( ParserError error_type, Token* token, co
 
 ParserDiagnostic add_node(ASTNodeArray* nodearray, ASTNode* node);
 
-int is_modifiable(ASTNode* node);
-
 ParserDiagnostic parse_literal(Parser* parser, ASTNode** node);
 ParserDiagnostic parse_identifier(Parser* parser, ASTNode** node);
 ParserDiagnostic parse_expression(Parser* parser, int min_precedence, ASTNode** node);
@@ -158,6 +176,7 @@ ParserDiagnostic parse_comma_expression(Parser* parser, int min_precedence, ASTN
 ParserDiagnostic parse_postfix_expression(Parser* parser,ASTNode* left, ASTNode** node);
 ParserDiagnostic parse_conditional_expression(Parser* parser, int min_precedence, ASTNode** node);
 
+ASTNode* return_empty();
 ParserDiagnostic parse_statement(Parser* parser, ASTNode** node);  
 ParserDiagnostic parse_expression_statement(Parser* parser, ASTNode** node);  
 
