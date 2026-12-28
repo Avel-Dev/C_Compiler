@@ -19,4 +19,6 @@ add_executable(C_Compiler
     src/utility.h
     src/utility.c
     src/ast_types.h
+    src/compiler.h
+    src/compiler.c
 )
