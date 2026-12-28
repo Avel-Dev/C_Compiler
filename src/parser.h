@@ -151,6 +151,8 @@ Token* parser_advance(Parser* parser);
 CompilerError parser_advance_multiple(Parser* parser, int advance, Token*** tokens);
 
 // these have to use the methods
+void free_ast_node(ASTNode* node);
+void free_ast_node_array(ASTNodeArray* node_array);
 
 CompilerDiagnostic add_node(ASTNodeArray* nodearray, ASTNode* node);
 

@@ -16,7 +16,6 @@ CompilerDiagnostic make_CompilerDiagnostic( CompilerError error_type, Token* tok
 
 CompilerDiagnostic compile(const char* path) {
 	FILE* file = fopen(path, "rb");
-
     if (!file) {
         perror("fopen");
         return make_CompilerDiagnostic(FAILED_TO_LOCATE_FILE, NULL, "file not found");
@@ -46,6 +45,7 @@ CompilerDiagnostic compile(const char* path) {
                 fclose(file);
                 return make_CompilerDiagnostic(FAILED_TO_READ_FILE, NULL, "failed while reading file");
             }
+
 
             source = temp;
         }
