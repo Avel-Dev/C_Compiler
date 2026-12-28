@@ -8,6 +8,9 @@ typedef enum {
     // Declaration nodes
     AST_FUNCTION,
     AST_DECLARATION,
+    AST_STRUCT,
+    AST_ENUM,
+    AST_UNION,
 
     // Statement nodes
     AST_EXPRESSION_STATEMENT,
@@ -17,6 +20,9 @@ typedef enum {
 
     // Jump statements
     AST_RETURN,
+    AST_BREAK,
+    AST_CONTINUE,
+    AST_GOTO,
 
     // Expression nodes
     AST_IDENTIFIER,

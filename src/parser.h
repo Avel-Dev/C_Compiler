@@ -110,12 +110,12 @@ struct ASTNode {
         } LiteralNode;
 
         struct {
-            Token* jump;
-        } JumpNode;
-
-        struct {
             ASTNode* return_val;
         } ReturnNode;
+
+        struct {
+            Token* label; 
+        } GotoNode;
 
         struct {
             ASTNode* expression;
@@ -169,6 +169,9 @@ CompilerDiagnostic parse_expression_statement(Parser* parser, ASTNode** node);
 CompilerDiagnostic parse_if(Parser* parser, ASTNode** node);  
 CompilerDiagnostic parse_while(Parser* parser, ASTNode** node);  
 CompilerDiagnostic parse_for(Parser* parser, ASTNode** node);  
+
+CompilerDiagnostic parse_jump_statement(Parser* parser, ASTNode** node);
+CompilerDiagnostic parse_struct(Parser* parser, ASTNode** node);
 
 CompilerDiagnostic parse_parameter(Parser* parser, ASTNodeArray* p_parameters);  
 CompilerDiagnostic parse_compound_statment(Parser* parser, ASTNode** node);

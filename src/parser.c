@@ -274,6 +274,22 @@ void print_node(const Parser* parser, const ASTNode* root, int depth) {
 			break;
 		}
 
+		case AST_BREAK: {
+			print_child_label(depth + 1, "Break");
+			break;	
+		}
+
+		case AST_CONTINUE: {
+			print_child_label(depth + 1, "Continue");
+			break;	
+		}
+
+		case AST_GOTO: {
+			print_child_label(depth + 1, "GOTO");
+			print_token_wdepth(parser->lexer->source, root->data.GotoNode.label, depth + 2);
+			break;	
+		}
+
         default:
             break;
     }
@@ -410,6 +426,12 @@ char* AST_Node_name(ASTNodeType type) {
 		return "AST_EMPTY";
 	case AST_IDENTIFIER:
 		return "AST_IDENTIFIER";
+	case AST_CONTINUE:
+		return "AST_CONTINUE";
+	case AST_BREAK:
+		return "AST_BREAK";
+	case AST_GOTO:
+		return "AST_GOTO";
 	}
 
 	return "NOT VALID TYPE";
@@ -638,32 +660,9 @@ CompilerDiagnostic parse_statement(Parser* parser, ASTNode** node) {
 	if(token->type == TOKEN_LBRACE) {
 		return parse_compound_statment(parser, node);
 	}
-	if(token->type == TOKEN_RETURN) {
-		parser_delete_front(parser);
-		ASTNode* return_node = NEW(ASTNode);
-		return_node->type = AST_RETURN;
-		token = parser_peek(parser, 0);
-		if(token && token->type == TOKEN_SEMICOLON) {
-			return_node->data.ReturnNode.return_val = return_empty();
-			parser_delete_front(parser);	
-		} else {
-			return_node->data.ReturnNode.return_val = NULL;
-			CompilerDiagnostic diagnostic = parse_expression(parser, 0, &return_node->data.ReturnNode.return_val);
-			if(diagnostic.code != PARSE_OK) {
-				free_ast_node(return_node);
-				return diagnostic;
-			}
-
-			diagnostic = parser_expect(parser, TOKEN_SEMICOLON, NULL);
-			if(diagnostic.code != PARSE_OK) {
-				free_ast_node(return_node);
-				return diagnostic;
-			} 
-		}
-
-		*node = return_node;
-		return make_CompilerDiagnostic(PARSE_OK, NULL, NULL);
-	}
+	if(isJumpOperator(token->type)) {
+		return parse_jump_statement(parser, node);
+	}	
 	if(token->type == TOKEN_SEMICOLON){
 		parser_delete_front(parser);
 
@@ -672,6 +671,81 @@ CompilerDiagnostic parse_statement(Parser* parser, ASTNode** node) {
 	}
 
 	return parse_expression_statement(parser, node);
+}
+
+CompilerDiagnostic parse_jump_statement(Parser* parser, ASTNode** node) {
+	Token* token = parser_peek(parser, 0);
+	if(!token) {
+		return make_CompilerDiagnostic(PARSE_UNEXPECTED_EOF, NULL, "Yo file ended while parsing jump statment");
+	}
+	if(token->type == TOKEN_BREAK || token->type == TOKEN_CONTINUE) {
+		TokenType type = token->type == TOKEN_BREAK ? AST_BREAK : AST_CONTINUE; 
+
+		parser_delete_front(parser);
+		CompilerDiagnostic diagnostic = parser_expect(parser, TOKEN_SEMICOLON, NULL);
+		if(diagnostic.code != PARSE_OK) {
+			return diagnostic;
+		}
+
+		ASTNode* jump = NEW(ASTNode);
+		jump->type = type;
+		*node = jump;
+		return make_CompilerDiagnostic(PARSE_OK, NULL, NULL);
+	}
+	else if(token->type == TOKEN_GOTO) {
+		parser_delete_front(parser);
+
+		CompilerDiagnostic diagnostic = parser_expect(parser, TOKEN_IDENTIFIER, &token);
+		if(diagnostic.code != PARSE_OK) {
+			return diagnostic;
+		}
+
+		diagnostic = parser_expect(parser, TOKEN_SEMICOLON, NULL);
+		if(diagnostic.code != PARSE_OK) {
+			free(token);
+			return diagnostic;
+		} 
+
+		ASTNode* jump = NEW(ASTNode);
+		jump->type = AST_GOTO;
+		jump->data.GotoNode.label = token;	
+		*node = jump;
+		return make_CompilerDiagnostic(PARSE_OK, NULL, NULL);
+	}
+	else if(token->type == TOKEN_RETURN) {
+		parser_delete_front(parser);
+		ASTNode* return_val = NULL;
+
+		token = parser_peek(parser, 0);
+		if(token && token->type == TOKEN_SEMICOLON) {
+			return_val = return_empty();
+			parser_delete_front(parser);	
+		} else {	
+			CompilerDiagnostic diagnostic = parse_expression(parser, 0, &return_val);
+			if(diagnostic.code != PARSE_OK) {
+				return diagnostic;
+			}
+
+			diagnostic = parser_expect(parser, TOKEN_SEMICOLON, NULL);
+			if(diagnostic.code != PARSE_OK) {
+				free(return_val);
+				return diagnostic;
+			} 
+		}
+
+		ASTNode* return_node = NEW(ASTNode);
+		return_node->type = AST_RETURN;
+		return_node->data.ReturnNode.return_val = return_val;
+
+		*node = return_node;
+		return make_CompilerDiagnostic(PARSE_OK, NULL, NULL);
+	}
+
+	return make_CompilerDiagnostic(PARSE_UNEXPECTED_TOKEN, token, "Unexpected token found where a jump statment was expected");
+}
+
+CompilerDiagnostic parse_struct(Parser* parser, ASTNode** node) {
+
 }
 
 CompilerDiagnostic parse_expression_statement( Parser* parser, ASTNode** node) {

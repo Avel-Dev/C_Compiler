@@ -19,7 +19,11 @@ const char* token_type_name(TokenType type) {
 		return "TOKEN_STRING_LITERAL";
 	case TOKEN_CHAR_LITERAL:
 		return "TOKEN_CHAR_LITERAL";
-
+	
+	case TOKEN_UNION:
+		return "TOKEN_UNION";
+	case TOKEN_ENUM:
+		return "TOKEN_ENUM";
 	// Keywords
 	case TOKEN_INT:
 		return "TOKEN_INT";
@@ -191,6 +195,14 @@ TokenType keyword_type(const char* start, size_t length) {
 		return TOKEN_STRUCT;
 	} else if (length == 5 && strncmp(start, "const", 5) == 0) {
 		return TOKEN_CONST;
+	} else if (length == 4 && strncmp(start, "goto", 4) == 0) {
+		return TOKEN_GOTO;
+	} else if (length == 5 && strncmp(start, "break", 5) == 0) {
+		return TOKEN_BREAK;
+	} else if (length == 8 && strncmp(start, "continue", 8) == 0) {
+		return TOKEN_CONTINUE;
+	} else if (length == 7 && strncmp(start, "typedef", 7) == 0) {
+		return TOKEN_TYPEDEF;
 	}
 
 	return TOKEN_IDENTIFIER;
@@ -486,6 +498,9 @@ Token* make_token(size_t position, const char* source) {
 Token* lexer_next(Lexer* lexer) {
 	if (lexer->source[lexer->position] == '\0') return NULL;	
 	Token* token = make_token(lexer->position, lexer->source);
+	if(!token) {
+		return NULL;
+	}
 	lexer->position = token->offset + token->length;
 
 	return token;
@@ -561,8 +576,14 @@ int isArithmeticOperator(TokenType type) {
 	return 0;
 }
 
+int isJumpOperator(TokenType type) {
+	if(type == TOKEN_RETURN || type == TOKEN_BREAK || type == TOKEN_GOTO || type == TOKEN_CONTINUE){
+		return 1;
+	}
+	return 0;
+}
+
 void print_token(const char* source, const Token* token) {
 	printf("Token: %s Content: %.*s Offset: %zu Length: %zu\n", token_type_name(token->type), (int)token->length,
 	       source + token->offset, token->offset, token->length);
-//	printf("")
 }
