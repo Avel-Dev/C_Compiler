@@ -20,10 +20,6 @@ const char* token_type_name(TokenType type) {
 	case TOKEN_CHAR_LITERAL:
 		return "TOKEN_CHAR_LITERAL";
 	
-	case TOKEN_UNION:
-		return "TOKEN_UNION";
-	case TOKEN_ENUM:
-		return "TOKEN_ENUM";
 	// Keywords
 	case TOKEN_INT:
 		return "TOKEN_INT";
@@ -43,8 +39,48 @@ const char* token_type_name(TokenType type) {
 		return "TOKEN_FOR";
 	case TOKEN_RETURN:
 		return "TOKEN_RETURN";
+	case TOKEN_BREAK:
+		return "TOKEN_BREAK";
+	case TOKEN_CONTINUE:
+		return "TOKEN_CONTINUE";
+	case TOKEN_GOTO:
+		return "TOKEN_GOTO";
 	case TOKEN_STRUCT:
-		return "TOKEN_STRUCT";
+		return "TOKEN_STRUCT";	
+	case TOKEN_UNION:
+		return "TOKEN_UNION";
+	case TOKEN_ENUM:
+		return "TOKEN_ENUM";	
+	case TOKEN_STATIC:
+		return "TOKEN_STATIC";
+	case TOKEN_UNSIGNED:
+		return "TOKEN_UNSIGNED";
+	case TOKEN_SIGNED:
+		return "TOKEN_SIGNED";
+	case TOKEN_EXTERN:
+		return "TOKEN_EXTERN";
+	case TOKEN_INLINE:
+		return "TOKEN_INLINE";
+	case TOKEN_LONG:
+		return "TOKEN_LONG";
+	case TOKEN_SHORT:
+		return "TOKEN_SHORT";
+	case TOKEN_DOUBLE:
+		return "TOKEN_DOUBLE";
+	case TOKEN_CONST:
+		return "TOKEN_CONST";
+	case TOKEN_RESTRICT:
+		return "TOKEN_RESTRICT";
+	case TOKEN_VOLATILE:
+		return  "TOKEN_VOLATILE";
+	case TOKEN_ATOMIC:
+		return "TOKEN_ATOMIC";
+	case TOKEN_AUTO:
+		return "TOKEN_AUTO";
+	case TOKEN_REGISTER:
+		return "TOKEN_REGISTER";
+	case TOKEN_THREAD_LOCAL:
+		return "TOKEN_THREAD_LOCAL";	
 
 	// Arithmetic operators
 	case TOKEN_ADD:
@@ -61,7 +97,6 @@ const char* token_type_name(TokenType type) {
 		return "TOKEN_INCREMENT";
 	case TOKEN_DECREMENT:
 		return "TOKEN_DECREMENT";
-
 	// Relational operators
 	case TOKEN_EQUALS:
 		return "TOKEN_EQUALS";
@@ -202,8 +237,39 @@ TokenType keyword_type(const char* start, size_t length) {
 	} else if (length == 8 && strncmp(start, "continue", 8) == 0) {
 		return TOKEN_CONTINUE;
 	} else if (length == 7 && strncmp(start, "typedef", 7) == 0) {
-		return TOKEN_TYPEDEF;
+		return TOKEN_TYPEDEF;	
+	} else if (length == 8 && strncmp(start, "unsigned", 8) == 0) {
+		return TOKEN_UNSIGNED;
+	} else if (length == 6 && strncmp(start, "signed", 6) == 0) {
+		return TOKEN_SIGNED;
+	} else if (length == 6 && strncmp(start, "static", 6) == 0) {
+		return TOKEN_STATIC;
+	} else if (length == 6 && strncmp(start, "extern", 6) == 0) {
+		return TOKEN_EXTERN;
+	} else if (length == 6 && strncmp(start, "inline", 6) == 0) {
+		return TOKEN_INLINE;
+	} else if (length == 4 && strncmp(start, "long", 4) == 0) {
+		return TOKEN_LONG;
+	} else if (length == 5 && strncmp(start, "short", 5) == 0) {
+		return TOKEN_SHORT;
+	} else if (length == 6 && strncmp(start, "double", 6) == 0) {
+		return TOKEN_DOUBLE;
+	} else if (length == 8 && strncmp(start, "restrict", 8) == 0) {
+		return TOKEN_RESTRICT;
+	} else if (length == 8 && strncmp(start, "volatile", 8) == 0) {
+		return TOKEN_VOLATILE;	
+	} else if (length == 7 && strncmp(start, "_Atomic", 8) == 0) {
+		return TOKEN_ATOMIC;
+	} else if (length == 4 && strncmp(start, "auto", 4) == 0) {
+		return TOKEN_AUTO;
+	} else if (length == 8 && strncmp(start, "register", 8) == 0) {
+		return TOKEN_REGISTER;
+	} else if (length == 12 && strncmp(start, "thread_local", 12) == 0) {
+		return TOKEN_THREAD_LOCAL;
+	} else if (length == 8 && strncmp(start, "_Alignas", 8) == 0) {
+		return TOKEN_ALIGNAS;
 	}
+	_Alignas(16) int x;
 
 	return TOKEN_IDENTIFIER;
 }

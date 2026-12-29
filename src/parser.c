@@ -944,6 +944,7 @@ CompilerDiagnostic parse_while(Parser* parser, ASTNode** node) {
 }
 
 CompilerDiagnostic parse_for(Parser* parser, ASTNode** node) {
+
 	return make_CompilerDiagnostic(PARSE_UNEXPECTED_TOKEN, make_token(0, "for"), "For loop not implemented yet sorry (+_+)");
 }
 
@@ -1413,6 +1414,7 @@ CompilerDiagnostic parse_module(Parser* parser, ASTNode** root) {
 			parser_delete_front(parser);
 			continue;
 		}
+
 		ASTNode* declaration = NULL;
 		CompilerDiagnostic diagnostic = parse_declaration(parser, &declaration, NOT_INSIDE_FUNCTION);
 
